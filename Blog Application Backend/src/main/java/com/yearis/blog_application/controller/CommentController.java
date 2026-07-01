@@ -8,12 +8,14 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@AllArgsConstructor
 @Tag(name = "Comment Rest API Endpoints", description = "Operations related to comments")
 @RestController
 @RequestMapping("/api/posts/{postId}/comments") // as comments will be created/updated/deleted inside a post
@@ -21,11 +23,6 @@ public class CommentController {
 
     private final CommentService commentService;
     private final LikeService likeService;
-
-    public CommentController(CommentService commentService, LikeService likeService) {
-        this.commentService = commentService;
-        this.likeService = likeService;
-    }
 
     /// --- CRUD Operations ---
 

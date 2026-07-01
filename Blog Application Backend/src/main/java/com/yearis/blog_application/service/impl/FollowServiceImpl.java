@@ -1,0 +1,113 @@
+package com.yearis.blog_application.service.impl;
+
+import com.yearis.blog_application.entity.Follow;
+import com.yearis.blog_application.entity.User;
+import com.yearis.blog_application.exception.UnauthorizedAccessException;
+import com.yearis.blog_application.mappers.UserMapper;
+import com.yearis.blog_application.payload.response.UserProfileResponse;
+import com.yearis.blog_application.repository.FollowRepository;
+import com.yearis.blog_application.repository.UserRepository;
+import com.yearis.blog_application.service.FollowService;
+import lombok.AllArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+@Service
+@Transactional(readOnly = true)
+@AllArgsConstructor
+public class FollowServiceImpl implements FollowService {
+
+    private final UserRepository userRepository;
+    private final FollowRepository followRepository;
+    private final UserMapper userMapper;
+
+    // to get current user
+    private User currentUser() {
+
+        String usernameOrEmail = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
+
+        return userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+    }
+
+    @Override
+    @Transactional
+    public void toggleFollow(Long userId) {
+
+        // first we need to make sure we have the user logged in
+        User currentUser = currentUser();
+
+        // stop user from following themselves
+        if (Objects.equals(currentUser.getId(), userId)) {
+
+            throw new UnauthorizedAccessException("You cannot follow your own account");
+        }
+
+        // check if the user to be followed exists
+        User followedUser = userRepository.findById(userId)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+
+        Optional<Follow> followed = followRepository.findByFollowerAndFollowing(currentUser, followedUser);
+
+        if (followed.isEmpty()) {
+            // if they are not followed then we follow them
+
+            Follow follow = new Follow();
+            follow.setFollower(currentUser);
+            follow.setFollowing(followedUser);
+
+            followRepository.save(follow);
+        } else {
+            // if the user is already following then unfollow
+
+            followRepository.delete(followed.get());
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserProfileResponse> getFollowers(Long userId, int pageNo, int pageSize) {
+
+        Pageable pageable = PageRequest.of(pageNo, pageSize);
+
+        Page<User> followersPage = followRepository.getFollowersById(userId, pageable);
+
+        return followersPage.stream()
+                .map(userMapper::mapToProfileResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserProfileResponse> getFollowing(Long userId, int pageNo, int pageSize) {
+
+        Pageable pageable = PageRequest.of(pageNo, pageSize);
+
+        Page<User> followingPage = followRepository.getFollowingById(userId, pageable);
+
+        return followingPage.stream()
+                .map(userMapper::mapToProfileResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countFollowersById(Long userId) {
+        return followRepository.countFollowersByUserId(userId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countFollowingById(Long userId) {
+        return followRepository.countFollowingByUserId(userId);
+    }
+}

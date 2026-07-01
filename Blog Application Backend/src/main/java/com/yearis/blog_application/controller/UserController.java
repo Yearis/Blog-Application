@@ -13,12 +13,14 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@AllArgsConstructor
 @Tag(name = "User Rest API Endpoints", description = "Operations related to user")
 @RestController
 @RequestMapping("/api/users")
@@ -27,12 +29,6 @@ public class UserController {
     private final UserService userService;
     private final PostService postService;
     private final CommentService commentService;
-
-    public UserController(UserService userService, PostService postService, CommentService commentService) {
-        this.userService = userService;
-        this.postService = postService;
-        this.commentService = commentService;
-    }
 
     /// --- CRUD Operations ---
 

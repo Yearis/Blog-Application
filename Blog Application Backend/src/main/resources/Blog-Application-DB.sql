@@ -73,7 +73,7 @@ CREATE TABLE IF NOT EXISTS comments (
     ON DELETE CASCADE -- so that when the parent comment is deleted, its replies are also deleted
 )AUTO_INCREMENT = 10001;
 
--- Our LIKES Table 
+-- Our Likes Table
 CREATE TABLE IF NOT EXISTS likes (
 	id BIGINT AUTO_INCREMENT PRIMARY KEY,
     created_date DATETIME(6),
@@ -99,6 +99,25 @@ CREATE TABLE IF NOT EXISTS likes (
     CONSTRAINT user_comment_like 
     UNIQUE (user_id, comment_id)    
 )AUTO_INCREMENT = 10001;
+
+-- Our Follows Table
+CREATE TABLE IF NOT EXISTS follows (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    muted BIT(1) DEFAULT 0,
+    follower_id BIGINT NOT NULL,
+    following_id BIGINT NOT NULL,
+
+    FOREIGN KEY (follower_id)
+    REFERENCES users(id)
+    ON DELETE CASCADE,
+
+    FOREIGN KEY (following_id)
+    REFERENCES users(id)
+    ON DELETE CASCADE,
+
+    CONSTRAINT user_following
+    UNIQUE (follower_id, following_id)
+) AUTO_INCREMENT = 10001;
 
 -- Our Roles
 INSERT IGNORE INTO roles (id, name) VALUES (1, 'ROLE_ADMIN');

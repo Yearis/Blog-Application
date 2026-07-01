@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import lombok.AllArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@AllArgsConstructor
 @Tag(name = "Post Rest API Endpoints", description = "Operations related to posts")
 @RestController
 @RequestMapping("/api/posts")
@@ -23,12 +25,6 @@ public class PostController {
 
     private final PostService postService;
     private final LikeService likeService;
-
-    @Autowired
-    public PostController(PostService postService, LikeService likeService) {
-        this.postService = postService;
-        this.likeService = likeService;
-    }
 
     /// --- CRUD Operations ---
 
