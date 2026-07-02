@@ -1,6 +1,5 @@
 package com.yearis.blog_application.service.impl;
 
-import com.yearis.blog_application.entity.Follow;
 import com.yearis.blog_application.entity.Like;
 import com.yearis.blog_application.entity.Post;
 import com.yearis.blog_application.entity.User;
