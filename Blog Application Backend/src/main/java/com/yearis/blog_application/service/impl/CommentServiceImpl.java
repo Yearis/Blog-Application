@@ -4,6 +4,7 @@ import com.yearis.blog_application.entity.Comment;
 import com.yearis.blog_application.entity.Like;
 import com.yearis.blog_application.entity.Post;
 import com.yearis.blog_application.entity.User;
+import com.yearis.blog_application.enums.NotificationType;
 import com.yearis.blog_application.exception.BadRequestException;
 import com.yearis.blog_application.exception.ResourceNotFoundException;
 import com.yearis.blog_application.exception.UnAuthenticatedException;
@@ -15,7 +16,8 @@ import com.yearis.blog_application.repository.LikeRepository;
 import com.yearis.blog_application.repository.PostRepository;
 import com.yearis.blog_application.repository.UserRepository;
 import com.yearis.blog_application.service.CommentService;
-import lombok.AllArgsConstructor;
+import com.yearis.blog_application.service.NotificationService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -31,7 +33,7 @@ import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class CommentServiceImpl implements CommentService {
 
     private final CommentRepository commentRepository;
@@ -39,6 +41,7 @@ public class CommentServiceImpl implements CommentService {
     private final UserRepository userRepository;
     private final LikeRepository likeRepository;
     private final CommentMapper commentMapper;
+    private final NotificationService notificationService;
 
     // get our current user
     private User currentUser() {
@@ -48,59 +51,6 @@ public class CommentServiceImpl implements CommentService {
         return userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
-
-    /// --- Mappers ---
-
-//    // Converts Entity -> Response DTO
-//    private CommentResponse mapToResponse(Comment comment) {
-//
-//        CommentResponse response = new CommentResponse();
-//
-//        // we manually map Comment to CommentDTO
-//        response.setId(comment.getId());
-//        response.setBody(comment.getBody());
-//        response.setCreatedDate(comment.getCreatedDate());
-//        response.setEdited(comment.isEdited());
-//        response.setLikes(comment.getLikes());
-//
-//        // post info
-//        response.setPostId(comment.getPost().getId());
-//
-//        // we also give frontend parent ID for the comment if it exists
-//        if (comment.getParent() != null) {
-//            // if comment has a parent meaning its not root comment
-//            response.setParentId(comment.getParent().getId());
-//        }
-//
-//        // handling author info
-//        if (comment.getAuthor() != null) {
-//            response.setAuthorId(comment.getAuthor().getId());
-//            response.setAuthorName(comment.getAuthor().getUsername());
-//        } else {
-//
-//            response.setAuthorId(null);
-//
-//            // Check body to decide label
-//            if ("[deleted by user]".equals(comment.getBody()) || "[removed by admin]".equals(comment.getBody())) {
-//                response.setAuthorName("[removed]"); // User deleted the comment
-//            } else {
-//                response.setAuthorName("[deleted]"); // User deleted their account
-//            }
-//        }
-//
-//        return response;
-//    }
-//
-//    // Convert Request DTO -> Entity
-//    private Comment mapToEntity(CommentRequest request) {
-//
-//        Comment comment = new Comment();
-//
-//        // we manually map CommentDTO to Comment
-//        comment.setBody(request.getBody());
-//
-//        return comment;
-//    }
 
     /// --- CRUD Operations ---
 
@@ -148,6 +98,28 @@ public class CommentServiceImpl implements CommentService {
         // and we don't set the post as this like is only for comment
 
         likeRepository.save(firstLike);
+
+        // sending notification
+        if (newComment.getParent() == null) {
+            if (!currentUser.getId().equals(post.getAuthor().getId())) {
+                notificationService.createNotification(
+                        currentUser.getId(),
+                        post.getAuthor().getId(),
+                        post.getId(),
+                        NotificationType.COMMENT
+                );
+            }
+        } else {
+            Comment parent = newComment.getParent();
+            if (!currentUser.getId().equals(parent.getAuthor().getId())) {
+                notificationService.createNotification(
+                        currentUser.getId(),
+                        parent.getAuthor().getId(),
+                        newComment.getId(),
+                        NotificationType.REPLY
+                );
+            }
+        }
 
         return commentMapper.mapToResponse(newComment);
     }

@@ -1,8 +1,10 @@
 package com.yearis.blog_application.service.impl;
 
+import com.yearis.blog_application.entity.Follow;
 import com.yearis.blog_application.entity.Like;
 import com.yearis.blog_application.entity.Post;
 import com.yearis.blog_application.entity.User;
+import com.yearis.blog_application.enums.NotificationType;
 import com.yearis.blog_application.exception.BadRequestException;
 import com.yearis.blog_application.exception.ResourceNotFoundException;
 import com.yearis.blog_application.exception.UnAuthenticatedException;
@@ -10,12 +12,10 @@ import com.yearis.blog_application.mappers.PostMapper;
 import com.yearis.blog_application.payload.request.PostRequest;
 import com.yearis.blog_application.payload.request.PostUpdateRequest;
 import com.yearis.blog_application.payload.response.PostResponse;
-import com.yearis.blog_application.repository.CommentRepository;
-import com.yearis.blog_application.repository.LikeRepository;
-import com.yearis.blog_application.repository.PostRepository;
-import com.yearis.blog_application.repository.UserRepository;
+import com.yearis.blog_application.repository.*;
+import com.yearis.blog_application.service.NotificationService;
 import com.yearis.blog_application.service.PostService;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,7 +31,7 @@ import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class PostServiceImpl implements PostService {
 
     private final PostRepository postRepository;
@@ -39,6 +39,8 @@ public class PostServiceImpl implements PostService {
     private final CommentRepository commentRepository;
     private final LikeRepository likeRepository;
     private final PostMapper postMapper;
+    private final FollowRepository followRepository;
+    private final NotificationService notificationService;
 
     // get our current user
     private User currentUser() {
@@ -74,6 +76,17 @@ public class PostServiceImpl implements PostService {
         // and we don't set the comment as this like is only for post
 
         likeRepository.save(firstLike);
+
+        List<User> followers = followRepository.getFollowersById(currentUser.getId());
+
+        for (User follower : followers) {
+            notificationService.createNotification(
+                    currentUser.getId(),
+                    follower.getId(),
+                    newPost.getId(),
+                    NotificationType.POST
+            );
+        }
 
         return postMapper.mapToResponse(newPost);
     }

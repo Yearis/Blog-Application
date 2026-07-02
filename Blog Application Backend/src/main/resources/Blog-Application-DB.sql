@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS posts (
     created_date DATETIME(6), -- as we use LocalDateTime
     edited BIT(1) DEFAULT 0,
     likes INT DEFAULT 1,
+    last_notified_like_milestone INT DEFAULT 0,
     user_id BIGINT, -- foreign key for user_id
 	
     --  Relationship: Many post -> 1 user
@@ -53,6 +54,7 @@ CREATE TABLE IF NOT EXISTS comments (
     created_date DATETIME(6),
     edited BIT(1) DEFAULT 0,
     likes INT DEFAULT 1,
+    last_notified_like_milestone INT DEFAULT 0,
     user_id BIGINT, -- foreign key 1 for user_id
     post_id BIGINT NOT NULL, -- foreign key 2 for post_id
     parent_id BIGINT, -- foreign key 3 for parent_id
@@ -118,6 +120,23 @@ CREATE TABLE IF NOT EXISTS follows (
     CONSTRAINT user_following
     UNIQUE (follower_id, following_id)
 ) AUTO_INCREMENT = 10001;
+
+-- Our Notifications Table
+CREATE TABLE IF NOT EXISTS notifications(
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    type VARCHAR(30) NOT NULL,
+    target_id BIGINT NOT NULL,
+    `read` BIT(1) DEFAULT 0,
+    created_date DATETIME(6),
+    sender_id BIGINT NOT NULL,
+    recipient_id BIGINT NOT NULL,
+
+    FOREIGN KEY (sender_id)
+    REFERENCES users(id),
+
+    FOREIGN KEY (recipient_id)
+    REFERENCES users(id)
+) AUTO_INCREMENT = 1000001;
 
 -- Our Roles
 INSERT IGNORE INTO roles (id, name) VALUES (1, 'ROLE_ADMIN');

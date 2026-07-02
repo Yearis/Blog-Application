@@ -7,10 +7,14 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface FollowRepository extends JpaRepository<Follow, Long> {
     Optional<Follow> findByFollowerAndFollowing(User follower, User following);
+
+    @Query("SELECT f.follower FROM Follow f WHERE f.following.id = :userId")
+    List<User> getFollowersById(Long userId);
 
     // we want the users who are following me, which means my user id in their following
     @Query("SELECT f.follower FROM Follow f WHERE f.following.id = :userId")

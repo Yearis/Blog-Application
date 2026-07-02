@@ -2,13 +2,15 @@ package com.yearis.blog_application.service.impl;
 
 import com.yearis.blog_application.entity.Follow;
 import com.yearis.blog_application.entity.User;
+import com.yearis.blog_application.enums.NotificationType;
 import com.yearis.blog_application.exception.UnauthorizedAccessException;
 import com.yearis.blog_application.mappers.UserMapper;
 import com.yearis.blog_application.payload.response.UserProfileResponse;
 import com.yearis.blog_application.repository.FollowRepository;
 import com.yearis.blog_application.repository.UserRepository;
 import com.yearis.blog_application.service.FollowService;
-import lombok.AllArgsConstructor;
+import com.yearis.blog_application.service.NotificationService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -23,12 +25,13 @@ import java.util.Optional;
 
 @Service
 @Transactional(readOnly = true)
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class FollowServiceImpl implements FollowService {
 
     private final UserRepository userRepository;
     private final FollowRepository followRepository;
     private final UserMapper userMapper;
+    private final NotificationService notificationService;
 
     // to get current user
     private User currentUser() {
@@ -64,6 +67,13 @@ public class FollowServiceImpl implements FollowService {
             Follow follow = new Follow();
             follow.setFollower(currentUser);
             follow.setFollowing(followedUser);
+
+            notificationService.createNotification(
+                    currentUser.getId(),    // sender
+                    followedUser.getId(),   // recipient
+                    currentUser.getId(),    // targetId (using follower's ID)
+                    NotificationType.FOLLOW
+            );
 
             followRepository.save(follow);
         } else {

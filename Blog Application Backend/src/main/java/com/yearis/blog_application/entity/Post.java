@@ -42,6 +42,10 @@ public class Post {
     @Column(name = "likes")
     private int likes = 1;
 
+    @Builder.Default
+    @Column(name = "last_notified_like_milestone")
+    private int lastNotifiedLikeMilestone = 0;
+
     // this is for relationship to post from user
 
     // Relationship: Many post -> One user

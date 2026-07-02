@@ -41,6 +41,10 @@ public class Comment {
     @Column(name = "likes")
     private int likes = 1;
 
+    @Builder.Default
+    @Column(name = "last_notified_like_milestone")
+    private int lastNotifiedLikeMilestone = 0;
+
     // this is for relationship to comment from post and user
 
     // Relationship: Many comment -> 1 user

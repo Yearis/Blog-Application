@@ -11,7 +11,7 @@ import com.yearis.blog_application.repository.LikeRepository;
 import com.yearis.blog_application.repository.PostRepository;
 import com.yearis.blog_application.repository.UserRepository;
 import com.yearis.blog_application.service.LikeService;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
@@ -19,16 +19,19 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Objects;
 import java.util.Optional;
+import com.yearis.blog_application.service.NotificationService;
+import com.yearis.blog_application.enums.NotificationType;
 
 @Service
 @Transactional(readOnly = true)
-@AllArgsConstructor
+@RequiredArgsConstructor
 public class LikeServiceImpl implements LikeService {
 
     private final LikeRepository likeRepository;
     private final UserRepository userRepository;
     private final PostRepository postRepository;
     private final CommentRepository commentRepository;
+    private final NotificationService notificationService;
 
     // to get our current user
     private User currentUser() {
@@ -63,6 +66,19 @@ public class LikeServiceImpl implements LikeService {
 
             // increment the likes of the post
             likedPost.setLikes(likedPost.getLikes() + 1);
+
+            int currentLikes = likedPost.getLikes();
+            if (currentLikes % 5 == 0 && currentLikes > likedPost.getLastNotifiedLikeMilestone()) {
+                if (!currentUser.getId().equals(likedPost.getAuthor().getId())) {
+                    notificationService.createNotification(
+                            currentUser.getId(),
+                            likedPost.getAuthor().getId(),
+                            postId,
+                            NotificationType.LIKE_POST
+                    );
+                }
+                likedPost.setLastNotifiedLikeMilestone(currentLikes);
+            }
         } else {
             // we unlike it
             likeRepository.delete(liked.get());
@@ -109,6 +125,19 @@ public class LikeServiceImpl implements LikeService {
 
             // increment the likes of the comment
             likedComment.setLikes(likedComment.getLikes() + 1);
+
+            int currentLikes = likedComment.getLikes();
+            if (currentLikes % 5 == 0 && currentLikes > likedComment.getLastNotifiedLikeMilestone()) {
+                if (!currentUser.getId().equals(likedComment.getAuthor().getId())) {
+                    notificationService.createNotification(
+                            currentUser.getId(),
+                            likedComment.getAuthor().getId(),
+                            commentId,
+                            NotificationType.LIKE_COMMENT
+                    );
+                }
+                likedComment.setLastNotifiedLikeMilestone(currentLikes);
+            }
         } else {
             // we unlike it
             likeRepository.delete(liked.get());
