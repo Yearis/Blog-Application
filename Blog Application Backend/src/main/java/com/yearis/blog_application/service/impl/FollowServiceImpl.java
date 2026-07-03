@@ -3,6 +3,7 @@ package com.yearis.blog_application.service.impl;
 import com.yearis.blog_application.entity.Follow;
 import com.yearis.blog_application.entity.User;
 import com.yearis.blog_application.enums.NotificationType;
+import com.yearis.blog_application.exception.BadRequestException;
 import com.yearis.blog_application.exception.UnauthorizedAccessException;
 import com.yearis.blog_application.mappers.UserMapper;
 import com.yearis.blog_application.payload.response.UserProfileResponse;
@@ -80,6 +81,37 @@ public class FollowServiceImpl implements FollowService {
             // if the user is already following then unfollow
 
             followRepository.delete(followed.get());
+        }
+    }
+
+    @Override
+    @Transactional
+    public void toggleMute(Long userId) {
+
+        // first we need to make sure we have the user logged in
+        User currentUser = currentUser();
+
+        // stop user from muting themselves
+        if (Objects.equals(currentUser.getId(), userId)) {
+
+            throw new UnauthorizedAccessException("You cannot mute your own account");
+        }
+
+        // check if the user to be muted exists
+        User followedUser = userRepository.findById(userId)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+
+        Optional<Follow> followInfo = followRepository.findByFollowerAndFollowing(currentUser, followedUser);
+
+        if (followInfo.isEmpty()) {
+
+            throw new BadRequestException("You must follow this user before you can mute them");
+        } else {
+
+            Follow follow = followInfo.get();
+            follow.setMuted(!follow.isMuted());
+
+            followRepository.save(follow);
         }
     }
 

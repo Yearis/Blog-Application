@@ -18,8 +18,6 @@ public interface PostService {
 
     List<PostResponse> findPostByTitle(String title, int pageNo, int pageSize);
 
-    List<PostResponse> findAllPosts(int pageNo, int pageSize);
-
     /// U: Update
     PostResponse updatePost(PostUpdateRequest postUpdateRequest, Long id);
 
@@ -33,4 +31,10 @@ public interface PostService {
 
     // we need all the posts liked by our user
     List<PostResponse> findLikedPostsByUserId(Long userId, int pageNo, int pageSize);
+
+    // feed when user makes a new account w/o following anyone
+    List<PostResponse> getGlobalFeed(int pageNo, int pageSize);
+
+    // feed related to the users that current user is following
+    List<PostResponse> getPersonalFeed(int pageNo, int pageSize);
 }

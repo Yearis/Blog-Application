@@ -8,6 +8,8 @@ public interface FollowService {
 
     void toggleFollow(Long userId);
 
+    void toggleMute(Long userId);
+
     List<UserProfileResponse> getFollowers(Long userId, int pageNo, int pageSize);
 
     List<UserProfileResponse> getFollowing(Long userId, int pageNo, int pageSize);

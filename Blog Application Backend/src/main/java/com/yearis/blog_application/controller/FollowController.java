@@ -28,6 +28,14 @@ public class FollowController {
         followService.toggleFollow(userId);
         return new ResponseEntity<>("Success", HttpStatus.OK);
     }
+    @Operation(summary = "Toggle Mute/Unmute User", description = "Mute or unmute notifications and posts from another user you follow")
+    @PatchMapping("/{userId}/mute")
+    public ResponseEntity<String> toggleMute(
+            @Parameter(description = "ID of the user to mute/unmute") @PathVariable Long userId) {
+        
+        followService.toggleMute(userId);
+        return new ResponseEntity<>("Success", HttpStatus.OK);
+    }
 
     @Operation(summary = "Get followers of a user", description = "Retrieve a list of users following this user")
     @GetMapping("/{userId}/followers")

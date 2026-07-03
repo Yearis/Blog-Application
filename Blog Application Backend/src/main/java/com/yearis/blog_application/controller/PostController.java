@@ -71,18 +71,6 @@ public class PostController {
         return new ResponseEntity<>(posts, HttpStatus.OK);
     }
 
-    // to get all the posts
-    @Operation(summary = "Get all the posts", description = "Retrieve a list of all available posts")
-    @GetMapping
-    public ResponseEntity<List<PostResponse>> getAllPosts(
-            @RequestParam(value = "pageNo", defaultValue = "0", required = false) int pageNo,
-            @RequestParam(value = "pageSize", defaultValue = "10", required = false) int pageSize) {
-
-        List<PostResponse> posts = postService.findAllPosts(pageNo, pageSize);
-
-        return new ResponseEntity<>(posts, HttpStatus.OK);
-    }
-
     /// U: Update
 
     // update a post title/content (ig we would need 2 methods)

@@ -45,10 +45,22 @@ services:
             DB_PASSWORD: ${DB_PASSWORD}
             JWT_SECRET: ${JWT_SECRET}
 
+    # 3rd technology is Qdrant Vector DB
+    qdrant:
+        image: 'qdrant/qdrant:latest'
+        container_name: blog-qdrant
+        ports:
+          - '6333:6333'
+          - '6334:6334'
+        volumes:
+          - qdrant_data:/qdrant/storage
+
 # we declare our storage
 volumes:
     blog_db:
+    qdrant_data:
 
 # commands
 #   To run the container: docker-compose up -d
 #   To check status: docker ps
+

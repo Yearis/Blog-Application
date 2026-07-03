@@ -76,7 +76,9 @@ public class PostServiceImpl implements PostService {
 
         likeRepository.save(firstLike);
 
-        List<User> followers = followRepository.getFollowersById(currentUser.getId());
+        // we get all the followers that haven't muted the user, only those will receive notifications when user makes
+        // a new post
+        List<User> followers = followRepository.getUnmutedFollowersById(currentUser.getId());
 
         for (User follower : followers) {
             notificationService.createNotification(
@@ -114,25 +116,6 @@ public class PostServiceImpl implements PostService {
         Pageable pageable = PageRequest.of(pageNo, pageSize, sort);
 
         Page<Post> posts = postRepository.findByTitleContaining(title, pageable);
-
-        return posts.stream()
-                .map(postMapper::mapToResponse)
-                .collect(Collectors.toList());
-    }
-
-    // we don't directly use postRepository.findAll() here as it would load everything even if we have 1 mil post.
-    // That would give OutOfMemoryError so we divide into pages
-    @Override
-    @Transactional(readOnly = true)
-    public List<PostResponse> findAllPosts(int pageNo, int pageSize) {
-
-        Sort sort = Sort.by("createdDate").descending();
-
-        Pageable pageable = PageRequest.of(pageNo, pageSize, sort);
-
-        Page<Post> postPage = postRepository.findAll(pageable);
-
-        List<Post> posts = postPage.getContent();
 
         return posts.stream()
                 .map(postMapper::mapToResponse)
@@ -281,4 +264,34 @@ public class PostServiceImpl implements PostService {
                 .map(like -> postMapper.mapToResponse(like.getPost()))
                 .collect(Collectors.toList());
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PostResponse> getGlobalFeed(int pageNo, int pageSize) {
+
+        Pageable pageable = PageRequest.of(pageNo, pageSize);
+
+        Page<Post> posts = postRepository.getGlobalFeed(pageable);
+
+        return posts.stream()
+                .map(postMapper::mapToResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PostResponse> getPersonalFeed(int pageNo, int pageSize) {
+
+        // get current user
+        User currentUser = currentUser();
+
+        Pageable pageable = PageRequest.of(pageNo, pageSize);
+
+        Page<Post> posts = postRepository.getPersonalFeedByFollowers(currentUser.getId(), pageable);
+
+        return posts.stream()
+                .map(postMapper::mapToResponse)
+                .toList();
+    }
+
 }

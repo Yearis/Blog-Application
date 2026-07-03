@@ -13,9 +13,6 @@ import java.util.Optional;
 public interface FollowRepository extends JpaRepository<Follow, Long> {
     Optional<Follow> findByFollowerAndFollowing(User follower, User following);
 
-    @Query("SELECT f.follower FROM Follow f WHERE f.following.id = :userId")
-    List<User> getFollowersById(Long userId);
-
     // we want the users who are following me, which means my user id in their following
     @Query("SELECT f.follower FROM Follow f WHERE f.following.id = :userId")
     Page<User> getFollowersById(Long userId, Pageable pageable);
@@ -31,4 +28,7 @@ public interface FollowRepository extends JpaRepository<Follow, Long> {
     // count of people whose userId is in my follower_id (counts who I am following)
     @Query("SELECT COUNT(f.following) FROM Follow f WHERE f.follower.id = :userId")
     Long countFollowingByUserId(Long userId);
+
+    @Query("SELECT f.following FROM Follow f WHERE f.follower.id = :userId AND f.isMuted = false")
+    List<User> getUnmutedFollowersById(Long userId);
 }
