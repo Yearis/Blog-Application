@@ -4,6 +4,7 @@ import com.yearis.blog_application.payload.request.CommentRequest;
 import com.yearis.blog_application.payload.response.CommentResponse;
 import com.yearis.blog_application.service.CommentService;
 import com.yearis.blog_application.service.LikeService;
+import com.yearis.blog_application.service.SaveService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,6 +24,7 @@ public class CommentController {
 
     private final CommentService commentService;
     private final LikeService likeService;
+    private final SaveService saveService;
 
     /// --- CRUD Operations ---
 
@@ -126,6 +128,18 @@ public class CommentController {
             @Parameter(description = "ID of the comment") @PathVariable Long commentId) {
 
         likeService.toggleLikeComment(postId, commentId);
+
+        return new ResponseEntity<>("Success", HttpStatus.OK);
+    }
+
+    // to save a comment
+    @Operation(summary = "Save/Unsave a comment", description = "Toggle Save/Unsave a comment for the current user")
+    @PostMapping("/{commentId}/save")
+    public ResponseEntity<String> toggleSaveComment(
+            @Parameter(description = "ID of the post") @PathVariable Long postId,
+            @Parameter(description = "ID of the comment") @PathVariable Long commentId) {
+
+        saveService.toggleSaveComment(postId, commentId);
 
         return new ResponseEntity<>("Success", HttpStatus.OK);
     }

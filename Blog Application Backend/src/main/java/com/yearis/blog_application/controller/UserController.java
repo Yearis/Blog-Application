@@ -131,5 +131,31 @@ public class UserController {
         List<CommentResponse> posts = commentService.findLikedCommentsByUserId(userId, pageNo, pageSize);
 
         return new ResponseEntity<>(posts, HttpStatus.OK);
+     }
+
+    // to get the posts saved by user. (Private)
+    @Operation(summary = "Get posts saved by user", description = "Get all the posts saved by user. This is a private api only for the current user to see his saved posts")
+    @GetMapping("/{userId}/saved-posts")
+    public ResponseEntity<List<PostResponse>> findSavedPostsByUser(
+            @Parameter(description = "Id of the user who saved posts") @PathVariable Long userId,
+            @RequestParam(value = "pageNo", defaultValue = "0", required = false) int pageNo,
+            @RequestParam(value = "pageSize", defaultValue = "10", required = false) int pageSize) {
+
+        List<PostResponse> posts = postService.findSavedPostsByUserId(userId, pageNo, pageSize);
+
+        return new ResponseEntity<>(posts, HttpStatus.OK);
+    }
+
+    // to get the comments saved by user. (Private)
+    @Operation(summary = "Get comments saved by user", description = "Get all the comments saved by user. This is a private api only for the current user to see his saved comments")
+    @GetMapping("/{userId}/saved-comments")
+    public ResponseEntity<List<CommentResponse>> findSavedCommentsByUser(
+            @Parameter(description = "Id of the user who saved comments") @PathVariable Long userId,
+            @RequestParam(value = "pageNo", defaultValue = "0", required = false) int pageNo,
+            @RequestParam(value = "pageSize", defaultValue = "10", required = false) int pageSize) {
+
+        List<CommentResponse> comments = commentService.findSavedCommentsByUserId(userId, pageNo, pageSize);
+
+        return new ResponseEntity<>(comments, HttpStatus.OK);
     }
 }

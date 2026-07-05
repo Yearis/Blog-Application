@@ -35,4 +35,6 @@ public interface CommentService {
 
     // we need all the comment liked by our user
     List<CommentResponse> findLikedCommentsByUserId(Long userId, int pageNo, int pageSize);
+
+    List<CommentResponse> findSavedCommentsByUserId(Long userId, int pageNo, int pageSize);
 }

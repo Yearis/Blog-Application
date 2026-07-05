@@ -32,6 +32,8 @@ public interface PostService {
     // we need all the posts liked by our user
     List<PostResponse> findLikedPostsByUserId(Long userId, int pageNo, int pageSize);
 
+    List<PostResponse> findSavedPostsByUserId(Long userId, int pageNo, int pageSize);
+
     // feed when user makes a new account w/o following anyone
     List<PostResponse> getGlobalFeed(int pageNo, int pageSize);
 

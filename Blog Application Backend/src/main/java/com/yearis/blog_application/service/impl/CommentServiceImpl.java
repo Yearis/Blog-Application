@@ -3,6 +3,7 @@ package com.yearis.blog_application.service.impl;
 import com.yearis.blog_application.entity.Comment;
 import com.yearis.blog_application.entity.Like;
 import com.yearis.blog_application.entity.Post;
+import com.yearis.blog_application.entity.Save;
 import com.yearis.blog_application.entity.User;
 import com.yearis.blog_application.enums.NotificationType;
 import com.yearis.blog_application.exception.BadRequestException;
@@ -11,10 +12,7 @@ import com.yearis.blog_application.exception.UnAuthenticatedException;
 import com.yearis.blog_application.mappers.CommentMapper;
 import com.yearis.blog_application.payload.request.CommentRequest;
 import com.yearis.blog_application.payload.response.CommentResponse;
-import com.yearis.blog_application.repository.CommentRepository;
-import com.yearis.blog_application.repository.LikeRepository;
-import com.yearis.blog_application.repository.PostRepository;
-import com.yearis.blog_application.repository.UserRepository;
+import com.yearis.blog_application.repository.*;
 import com.yearis.blog_application.service.CommentService;
 import com.yearis.blog_application.service.NotificationService;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +40,7 @@ public class CommentServiceImpl implements CommentService {
     private final LikeRepository likeRepository;
     private final CommentMapper commentMapper;
     private final NotificationService notificationService;
+    private final SaveRepository saveRepository;
 
     // get our current user
     private User currentUser() {
@@ -339,5 +338,26 @@ public class CommentServiceImpl implements CommentService {
         return likedComments.stream()
                 .map(like -> commentMapper.mapToResponse(like.getComment()))
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<CommentResponse> findSavedCommentsByUserId(Long userId, int pageNo, int pageSize) {
+
+        User currentUser = currentUser();
+
+        if (!currentUser.getId().equals(userId)) {
+
+            throw new UnAuthenticatedException("Unauthorized access");
+        }
+
+        Sort sort = Sort.by("createdDate").descending();
+
+        Pageable pageable = PageRequest.of(pageNo, pageSize, sort);
+
+        Page<Save> savedComments = saveRepository.findByUserIdAndCommentIsNotNull(userId, pageable);
+
+        return savedComments.stream()
+                .map(save -> commentMapper.mapToResponse(save.getComment()))
+                .toList();
     }
 }

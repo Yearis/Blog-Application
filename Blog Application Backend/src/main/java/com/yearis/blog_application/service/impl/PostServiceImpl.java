@@ -2,6 +2,7 @@ package com.yearis.blog_application.service.impl;
 
 import com.yearis.blog_application.entity.Like;
 import com.yearis.blog_application.entity.Post;
+import com.yearis.blog_application.entity.Save;
 import com.yearis.blog_application.entity.User;
 import com.yearis.blog_application.enums.NotificationType;
 import com.yearis.blog_application.exception.BadRequestException;
@@ -42,13 +43,15 @@ public class PostServiceImpl implements PostService {
     private final FollowRepository followRepository;
     private final NotificationService notificationService;
     private final RecommendationService recommendationService;
+    private final SaveRepository saveRepository;
 
     // get our current user
     private User currentUser() {
 
         String usernameOrEmail = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
 
-        return userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail).orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        return userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
 
     /// --- CRUD Operations ---
@@ -259,12 +262,33 @@ public class PostServiceImpl implements PostService {
 
         Pageable pageable = PageRequest.of(pageNo, pageSize, sort);
 
-
         Page<Like> likedPosts = likeRepository.findByUserIdAndPostIsNotNull(userId, pageable);
 
         return likedPosts.stream()
                 .map(like -> postMapper.mapToResponse(like.getPost()))
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PostResponse> findSavedPostsByUserId(Long userId, int pageNo, int pageSize) {
+
+        User currentUser = currentUser();
+
+        if (!currentUser.getId().equals(userId)) {
+
+            throw new UnAuthenticatedException("Unauthorized access");
+        }
+
+        Sort sort = Sort.by("createdDate").descending();
+
+        Pageable pageable = PageRequest.of(pageNo, pageSize, sort);
+
+        Page<Save> savedPost = saveRepository.findByUserIdAndPostIsNotNull(userId, pageable);
+
+        return savedPost.stream()
+                .map(save -> postMapper.mapToResponse(save.getPost()))
+                .toList();
     }
 
     @Override

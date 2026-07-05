@@ -102,6 +102,30 @@ CREATE TABLE IF NOT EXISTS likes (
     UNIQUE (user_id, comment_id)    
 )AUTO_INCREMENT = 10001;
 
+-- Our Saves Table
+CREATE TABLE IF NOT EXISTS saves (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    created_date DATETIME(6),
+    user_id BIGINT UNIQUE NOT NULL,
+    post_id BIGINT UNIQUE,
+    comment_id BIGINT UNIQUE,
+
+    FOREIGN KEY (user_id)
+    REFERENCES users(id),
+
+    FOREIGN KEY (post_id)
+    REFERENCES posts(id),
+
+    FOREIGN KEY (comment_id)
+    REFERENCES comments(id),
+
+    CONSTRAINT user_saved_posts
+    UNIQUE (user_id, post_id),
+
+    CONSTRAINT user_saved_comments
+    UNIQUE (user_id, comment_id)
+) AUTO_INCREMENT = 10001;
+
 -- Our Follows Table
 CREATE TABLE IF NOT EXISTS follows (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,

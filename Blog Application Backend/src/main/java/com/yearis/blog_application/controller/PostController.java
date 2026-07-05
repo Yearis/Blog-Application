@@ -5,6 +5,7 @@ import com.yearis.blog_application.payload.request.PostUpdateRequest;
 import com.yearis.blog_application.payload.response.PostResponse;
 import com.yearis.blog_application.service.LikeService;
 import com.yearis.blog_application.service.PostService;
+import com.yearis.blog_application.service.SaveService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,6 +25,7 @@ public class PostController {
 
     private final PostService postService;
     private final LikeService likeService;
+    private final SaveService saveService;
 
     /// --- CRUD Operations ---
 
@@ -107,6 +109,17 @@ public class PostController {
             @Parameter(description = "ID of the post to like/unlike") @PathVariable Long id) {
 
         likeService.toggleLikePost(id);
+
+        return new ResponseEntity<>("Success", HttpStatus.OK);
+    }
+
+    // to save a post
+    @Operation(summary = "Save/Unsave a post", description = "Toggle Save/Unsave a post for the current user")
+    @PostMapping("/{id}/save")
+    public ResponseEntity<String> toggleSavePost (
+            @Parameter(description = "ID of the post to save/unsave") @PathVariable Long id) {
+
+        saveService.toggleSavePost(id);
 
         return new ResponseEntity<>("Success", HttpStatus.OK);
     }
