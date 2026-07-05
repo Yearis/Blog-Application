@@ -7,7 +7,9 @@ import com.yearis.blog_application.entity.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface LikeRepository extends JpaRepository<Like, Long> {
@@ -21,4 +23,7 @@ public interface LikeRepository extends JpaRepository<Like, Long> {
 
     // Fetch only the rows where comment_id is NOT null
     Page<Like> findByUserIdAndCommentIsNotNull(Long userId, Pageable pageable);
+
+    @Query("SELECT l.post.id FROM Like l WHERE l.user.id = :userId AND l.post.id IS NOT NULL")
+    List<Long> findLikedPostIdsByUserId(Long userId);
 }

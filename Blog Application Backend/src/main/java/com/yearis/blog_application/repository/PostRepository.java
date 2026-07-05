@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 @Repository
 public interface PostRepository extends JpaRepository<Post, Long> {
 
@@ -27,6 +29,26 @@ public interface PostRepository extends JpaRepository<Post, Long> {
         ORDER BY (p.likes + COUNT(f)) DESC, p.createdDate DESC
     """)
     Page<Post> getPersonalFeedByFollowers(Long userId, Pageable pageable);
+
+    @Query("""
+        SELECT p.id FROM Post p
+        WHERE p.author.id IN (
+                SELECT f.following.id\s
+                FROM Follow f\s
+                WHERE f.follower.id = :userId
+                AND f.isMuted = false\s
+            )       \s
+   \s""")
+    List<Long> findPostIdsByFollowedCreators(Long userId);
+
+    @Query("""
+        SELECT p FROM Post p
+        LEFT JOIN Follow f ON f.following = p.author
+        WHERE p.id IN :postIds
+        GROUP BY p
+        ORDER BY (p.likes + COUNT(f)) DESC, p.createdDate DESC
+    """)
+    List<Post> getRecommendationsByIds(List<Long> postIds);
 
     Page<Post> findByTitleContaining(String title, Pageable pageable);
 

@@ -15,7 +15,7 @@ public interface CommentService {
     /// R: Read/Find/Get
     CommentResponse getCommentById(Long postId, Long commentId);
 
-    List<CommentResponse> getCommentsByPostId(Long postId, int pageNo, int pageSize);
+    List<CommentResponse> getCommentsByPostId(Long postId, int pageNo, int pageSize, String sortBy);
 
     List<CommentResponse> getRepliesByCommentId(Long postId, Long commentId, int pageNo, int pageSize);
 

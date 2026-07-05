@@ -146,9 +146,18 @@ public class CommentServiceImpl implements CommentService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CommentResponse> getCommentsByPostId(Long postId, int pageNo, int pageSize) {
+    public List<CommentResponse> getCommentsByPostId(Long postId, int pageNo, int pageSize, String sortBy) {
 
-        Sort sort = Sort.by("likes").descending();
+        Sort sort;
+
+        if ("bylikes".equalsIgnoreCase(sortBy)) {
+            sort = Sort.by("likes").descending();
+        } else if ("time".equalsIgnoreCase(sortBy)) {
+            sort = Sort.by("createdDate").descending();
+        } else {             
+            // "default": combinations of likes and createdDate
+            sort = Sort.by(Sort.Order.desc("likes"), Sort.Order.desc("createdDate"));
+        }
 
         Pageable pageable = PageRequest.of(pageNo, pageSize, sort);
 

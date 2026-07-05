@@ -14,6 +14,7 @@ import com.yearis.blog_application.payload.response.PostResponse;
 import com.yearis.blog_application.repository.*;
 import com.yearis.blog_application.service.NotificationService;
 import com.yearis.blog_application.service.PostService;
+import com.yearis.blog_application.service.RecommendationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -40,6 +41,7 @@ public class PostServiceImpl implements PostService {
     private final PostMapper postMapper;
     private final FollowRepository followRepository;
     private final NotificationService notificationService;
+    private final RecommendationService recommendationService;
 
     // get our current user
     private User currentUser() {
@@ -88,6 +90,9 @@ public class PostServiceImpl implements PostService {
                     NotificationType.POST
             );
         }
+
+        String contentToEmbed = newPost.getTitle() + " " + newPost.getContent();
+        recommendationService.savePostVector(newPost.getId(), contentToEmbed);
 
         return postMapper.mapToResponse(newPost);
     }
@@ -144,16 +149,6 @@ public class PostServiceImpl implements PostService {
             throw new UnAuthenticatedException("Unauthorized Access!");
         }
 
-        if (postUpdateRequest.getTitle() != null) {
-
-            if (postUpdateRequest.getTitle().trim().isEmpty()) {
-
-                throw new BadRequestException("Post title cannot be empty");
-            }
-
-            post.setTitle(postUpdateRequest.getTitle());
-        }
-
         if (postUpdateRequest.getContent() != null) {
 
             if (postUpdateRequest.getContent().trim().isEmpty()) {
@@ -168,6 +163,10 @@ public class PostServiceImpl implements PostService {
 
         // save/update the new post
         Post updatedPost = postRepository.save(post);
+
+        // when updated then too we change the vector
+        String contentToEmbed = updatedPost.getTitle() + " " + updatedPost.getContent();
+        recommendationService.savePostVector(updatedPost.getId(), contentToEmbed);
 
         return postMapper.mapToResponse(updatedPost);
     }
@@ -214,6 +213,9 @@ public class PostServiceImpl implements PostService {
 
             postRepository.delete(post);
         }
+
+        // we delete the vector for this post so it won't be recommended
+        recommendationService.deletePostVector(id);
     }
 
     /// --- Custom Methods ---

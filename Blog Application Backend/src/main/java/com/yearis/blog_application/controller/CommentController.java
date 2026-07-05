@@ -65,9 +65,10 @@ public class CommentController {
     public ResponseEntity<List<CommentResponse>> getCommentsByPostId(
             @Parameter(description = "ID of the post to get its comments") @PathVariable Long postId,
             @RequestParam(value = "pageNo", defaultValue = "0", required = false) int pageNo,
-            @RequestParam(value = "pageSize", defaultValue = "10", required = false) int pageSize) {
+            @RequestParam(value = "pageSize", defaultValue = "10", required = false) int pageSize,
+            @RequestParam(value = "sortBy", defaultValue = "default", required = false) String sortBy) {
 
-        List<CommentResponse> comments = commentService.getCommentsByPostId(postId, pageNo, pageSize);
+        List<CommentResponse> comments = commentService.getCommentsByPostId(postId, pageNo, pageSize, sortBy);
 
         return new ResponseEntity<>(comments, HttpStatus.OK);
     }
