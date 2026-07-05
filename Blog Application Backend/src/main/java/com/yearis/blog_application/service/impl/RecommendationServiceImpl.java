@@ -7,7 +7,6 @@ import com.yearis.blog_application.payload.response.PostResponse;
 import com.yearis.blog_application.repository.LikeRepository;
 import com.yearis.blog_application.repository.PostRepository;
 import com.yearis.blog_application.repository.UserRepository;
-import com.yearis.blog_application.service.PostService;
 import com.yearis.blog_application.service.RecommendationService;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +34,6 @@ public class RecommendationServiceImpl implements RecommendationService {
     private final RestClient qdrantClient;
     private final PostRepository postRepository;
     private final LikeRepository likeRepository;
-    private final PostService postService;
     private final PostMapper postMapper;
 
     private User currentUser() {
@@ -213,7 +211,10 @@ public class RecommendationServiceImpl implements RecommendationService {
 
         if (likesVector == null && followingVector == null) {
             // it's a fresh account so we return the global feed
-            return postService.getGlobalFeed(pageNo, pageSize);
+            org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(pageNo, pageSize);
+            return postRepository.getGlobalFeed(pageable).stream()
+                    .map(postMapper::mapToResponse)
+                    .toList();
         } else if (likesVector != null && followingVector != null) {
             // it's an active account
 
@@ -237,7 +238,10 @@ public class RecommendationServiceImpl implements RecommendationService {
         List<Long> candidateIds = getCandidatePostFromQuadrant(finalVector, limit);
 
         if (candidateIds.isEmpty()) {
-            return postService.getGlobalFeed(pageNo, pageSize);
+            org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(pageNo, pageSize);
+            return postRepository.getGlobalFeed(pageable).stream()
+                    .map(postMapper::mapToResponse)
+                    .toList();
         }
 
         List<Post> rankedPosts = postRepository.getRecommendationsByIds(candidateIds);
@@ -325,7 +329,11 @@ public class RecommendationServiceImpl implements RecommendationService {
         } catch (Exception e) {
 
             log.error("AI recommendations failed or timed out falling back to personal feed.", e);
-            return postService.getPersonalFeed(pageNo, pageSize);
+            User currentUser = currentUser();
+            org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(pageNo, pageSize);
+            return postRepository.getPersonalFeedByFollowers(currentUser.getId(), pageable).stream()
+                    .map(postMapper::mapToResponse)
+                    .toList();
         }
     }
 
