@@ -1,0 +1,84 @@
+package com.yearis.blog_application.service.impl;
+
+import com.yearis.blog_application.entity.History;
+import com.yearis.blog_application.entity.Post;
+import com.yearis.blog_application.entity.User;
+import com.yearis.blog_application.exception.ResourceNotFoundException;
+import com.yearis.blog_application.mappers.PostMapper;
+import com.yearis.blog_application.payload.response.PostResponse;
+import com.yearis.blog_application.repository.HistoryRepository;
+import com.yearis.blog_application.repository.PostRepository;
+import com.yearis.blog_application.repository.UserRepository;
+import com.yearis.blog_application.service.HistoryService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class HistoryServiceImpl implements HistoryService {
+
+    private final UserRepository userRepository;
+    private final PostRepository postRepository;
+    private final HistoryRepository historyRepository;
+    private final PostMapper postMapper;
+
+    private User currentUser() {
+
+        String usernameOrEmail = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
+
+        return userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail)
+                .orElseThrow(()-> new UsernameNotFoundException("User not found"));
+    }
+
+    @Override
+    @Transactional
+    public void createHistory(Long postId) {
+
+        User currentUser = currentUser();
+
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new ResourceNotFoundException("Post", "post Id", postId));
+
+        History history= historyRepository.findByUserIdAndPostId(currentUser.getId(), post.getId())
+                .orElseGet(() -> {
+                    History newHistory = new History();
+                    newHistory.setUser(currentUser);
+                    newHistory.setPost(post);
+
+                    return newHistory;
+                });
+
+        // now we can simply set the last visited date
+        history.setLastVisited(LocalDateTime.now());
+
+        historyRepository.save(history);
+    }
+
+    @Override
+    public List<PostResponse> getUserHistory() {
+
+        User currentUser = currentUser();
+
+        Sort sort = Sort.by("lastVisited").descending();
+
+        Pageable pageable = PageRequest.of(0, 150, sort);
+
+        Page<Post> posts = historyRepository.getHistoryByUser_Id(currentUser.getId(), pageable);
+
+        return posts.stream()
+                .map(postMapper::mapToResponse)
+                .toList();
+    }
+}

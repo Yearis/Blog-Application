@@ -13,6 +13,7 @@ import com.yearis.blog_application.payload.request.PostRequest;
 import com.yearis.blog_application.payload.request.PostUpdateRequest;
 import com.yearis.blog_application.payload.response.PostResponse;
 import com.yearis.blog_application.repository.*;
+import com.yearis.blog_application.service.HistoryService;
 import com.yearis.blog_application.service.NotificationService;
 import com.yearis.blog_application.service.PostService;
 import com.yearis.blog_application.service.RecommendationService;
@@ -44,6 +45,7 @@ public class PostServiceImpl implements PostService {
     private final NotificationService notificationService;
     private final RecommendationService recommendationService;
     private final SaveRepository saveRepository;
+    private final HistoryService historyService;
 
     // get our current user
     private User currentUser() {
@@ -110,6 +112,8 @@ public class PostServiceImpl implements PostService {
         // we find the post if it doesn't exist, we throw an error
         Post post = postRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Post", "post Id", id));
+
+        historyService.createHistory(post.getId());
 
         return postMapper.mapToResponse(post);
     }

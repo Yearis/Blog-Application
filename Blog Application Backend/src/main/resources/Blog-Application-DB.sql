@@ -160,7 +160,24 @@ CREATE TABLE IF NOT EXISTS notifications(
 
     FOREIGN KEY (recipient_id)
     REFERENCES users(id)
-) AUTO_INCREMENT = 1000001;
+) AUTO_INCREMENT = 10001;
+
+-- Our History Table
+CREATE TABLE IF NOT EXISTS history(
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    last_visited DATETIME(6),
+    user_id BIGINT NOT NULL,
+    post_id BIGINT NOT NULL,
+
+    FOREIGN KEY (user_id)
+    REFERENCES users(id),
+
+    FOREIGN KEY (post_id)
+    REFERENCES posts(id),
+
+    CONSTRAINT user_visited_post
+    UNIQUE (user_id, post_id)
+) AUTO_INCREMENT = 10001;
 
 -- Our Roles
 INSERT IGNORE INTO roles (id, name) VALUES (1, 'ROLE_ADMIN');
