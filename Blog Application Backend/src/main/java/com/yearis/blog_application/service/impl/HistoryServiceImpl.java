@@ -67,6 +67,7 @@ public class HistoryServiceImpl implements HistoryService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<PostResponse> getUserHistory() {
 
         User currentUser = currentUser();
@@ -80,5 +81,19 @@ public class HistoryServiceImpl implements HistoryService {
         return posts.stream()
                 .map(postMapper::mapToResponse)
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Long> getRecentlyViewedPostIds() {
+
+        User currentUser = currentUser();
+
+        Sort sort = Sort.by("lastVisited").descending();
+
+        // we'll do this for getting recommendation for last 50 posts
+        Pageable pageable = PageRequest.of(0, 50, sort);
+
+        return historyRepository.getPostIdsOfLastViewed(currentUser.getId(), pageable);
     }
 }

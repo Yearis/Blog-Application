@@ -16,7 +16,7 @@ public class RestClientConfig {
 
         return RestClient.builder()
                 .baseUrl("https://api-inference.huggingface.co/models/sentence-transformers/all-MiniLM-L6-v2")
-                .defaultHeader("Authorization: Bearer " + hfToken)
+                .defaultHeader("Authorization", "Bearer " + hfToken)
                 .defaultHeader("Content-Type", "application/json")
                 .build();
     }

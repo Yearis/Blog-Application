@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface HistoryRepository extends JpaRepository<History, Long> {
@@ -17,6 +18,10 @@ public interface HistoryRepository extends JpaRepository<History, Long> {
         SELECT h.post
         FROM History h
         WHERE h.user.id = :userId
-""")
+    """)
     Page<Post> getHistoryByUser_Id(Long userId, Pageable pageable);
+
+    @Query("SELECT h.post.id FROM History h WHERE h.user.id = :userId")
+    List<Long> getPostIdsOfLastViewed(Long userId, Pageable pageable);
+
 }

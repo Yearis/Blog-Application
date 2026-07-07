@@ -9,4 +9,6 @@ public interface HistoryService {
     void createHistory(Long postId);
 
     List<PostResponse> getUserHistory();
+
+    List<Long> getRecentlyViewedPostIds();
 }

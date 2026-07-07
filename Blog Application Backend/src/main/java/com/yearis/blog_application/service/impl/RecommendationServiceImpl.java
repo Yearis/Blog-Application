@@ -7,11 +7,15 @@ import com.yearis.blog_application.payload.response.PostResponse;
 import com.yearis.blog_application.repository.LikeRepository;
 import com.yearis.blog_application.repository.PostRepository;
 import com.yearis.blog_application.repository.UserRepository;
+import com.yearis.blog_application.service.HistoryService;
+import com.yearis.blog_application.service.PostService;
 import com.yearis.blog_application.service.RecommendationService;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -35,6 +39,8 @@ public class RecommendationServiceImpl implements RecommendationService {
     private final PostRepository postRepository;
     private final LikeRepository likeRepository;
     private final PostMapper postMapper;
+    private final HistoryService historyService;
+    private final PostService postService;
 
     private User currentUser() {
         String usernameOrEmail = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
@@ -202,34 +208,37 @@ public class RecommendationServiceImpl implements RecommendationService {
         // we need the id's of post by creators that the user follow
         List<Long> followedCreatorsPost = postRepository.findPostIdsByFollowedCreators(currentUser.getId());
 
+        // ids of the recent 50 viewed posts
+        List<Long> viewedPosts = historyService.getRecentlyViewedPostIds();
+
         // now we calculate the avg vectors of such posts
         List<Double> likesVector = getAverageVectorOfPosts(likedPosts);
 
         List<Double> followingVector = getAverageVectorOfPosts(followedCreatorsPost);
 
+        List<Double> viewsVector = getAverageVectorOfPosts(viewedPosts);
+
+        List<List<Double>> eligibleVectors = new ArrayList<>();
+        if (likesVector != null && !likesVector.isEmpty()) eligibleVectors.add(likesVector);
+        if (followingVector != null && !followingVector.isEmpty()) eligibleVectors.add(followingVector);
+        if (viewsVector != null && !viewsVector.isEmpty()) eligibleVectors.add(viewsVector);
+
         List<Double> finalVector = new ArrayList<>();
 
-        if (likesVector == null && followingVector == null) {
-            // it's a fresh account so we return the global feed
-            org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(pageNo, pageSize);
-            return postRepository.getGlobalFeed(pageable).stream()
-                    .map(postMapper::mapToResponse)
-                    .toList();
-        } else if (likesVector != null && followingVector != null) {
-            // it's an active account
+        if (eligibleVectors.isEmpty()) {
 
-            for (int i = 0; i < 384; i++) {
+            // fresh acc we use our global feed
 
-                double likes = likesVector.get(i);
-                double following = followingVector.get(i);
-
-                double average = (likes + following) / 2.0;
-
-                finalVector.add(average);
-            }
+            return postService.getGlobalFeed(pageNo, pageSize);
         } else {
 
-            finalVector = Objects.requireNonNullElse(likesVector, followingVector);
+            for (int i = 0; i < 384; i++) {
+                double sum = 0.0;
+                for (List<Double> vectors : eligibleVectors) {
+                    sum += vectors.get(i);
+                }
+                finalVector.add(sum / eligibleVectors.size());
+            }
         }
 
         // can be changed
@@ -238,7 +247,7 @@ public class RecommendationServiceImpl implements RecommendationService {
         List<Long> candidateIds = getCandidatePostFromQuadrant(finalVector, limit);
 
         if (candidateIds.isEmpty()) {
-            org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(pageNo, pageSize);
+            Pageable pageable = PageRequest.of(pageNo, pageSize);
             return postRepository.getGlobalFeed(pageable).stream()
                     .map(postMapper::mapToResponse)
                     .toList();
