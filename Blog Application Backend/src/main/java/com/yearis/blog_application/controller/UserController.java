@@ -1,5 +1,7 @@
 package com.yearis.blog_application.controller;
 
+import com.yearis.blog_application.payload.request.EmailUpdateRequest;
+import com.yearis.blog_application.payload.request.VerificationRequest;
 import com.yearis.blog_application.payload.request.PasswordChangeRequest;
 import com.yearis.blog_application.payload.request.UserUpdateRequest;
 import com.yearis.blog_application.payload.response.CommentResponse;
@@ -35,12 +37,34 @@ public class UserController {
     /// U: Update
 
     // update user profile
-    @Operation(summary = "Update user profile", description = "Update either username/email/about or all of current user")
+    @Operation(summary = "Update user profile", description = "Update either username/about or both of current user")
     @PatchMapping("/profile")
     public ResponseEntity<UserUpdateResponse> updateUserProfile(
             @Valid @RequestBody UserUpdateRequest userUpdateRequest) {
 
         UserUpdateResponse response = userService.updateUserProfile(userUpdateRequest);
+
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    // request email change
+    @Operation(summary = "Request email change", description = "Initiates email change process by sending an OTP to the new email address.")
+    @PostMapping("/email/change")
+    public ResponseEntity<String> requestEmailChange(
+            @Valid @RequestBody EmailUpdateRequest emailUpdateRequest) {
+        
+        userService.requestEmailChange(emailUpdateRequest);
+
+        return new ResponseEntity<>("Verification OTP has been sent to your new email address.", HttpStatus.OK);
+    }
+
+    // verify email change
+    @Operation(summary = "Verify email change", description = "Verifies the OTP sent to the new email address and updates user profile.")
+    @PostMapping("/email/change/verify")
+    public ResponseEntity<String> verifyEmail(
+            @Valid @RequestBody VerificationRequest verificationRequest) {
+
+        String response = userService.verifyEmail(verificationRequest);
 
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

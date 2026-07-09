@@ -11,6 +11,10 @@ public interface UserService {
 
     UserUpdateResponse updateUserProfile(UserUpdateRequest userUpdateRequest);
 
+    void requestEmailChange(com.yearis.blog_application.payload.request.EmailUpdateRequest emailUpdateRequest);
+
+    String verifyEmail(com.yearis.blog_application.payload.request.VerificationRequest verificationRequest);
+
     String updatePassword(PasswordChangeRequest passwordChangeRequest);
 
     List<UserProfileResponse> searchUsers(String username);

@@ -10,8 +10,12 @@ CREATE TABLE IF NOT EXISTS users (
     username VARCHAR(20) NOT NULL UNIQUE,
 	email VARCHAR(255) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
+    password_version INT DEFAULT 1,
     about VARCHAR(255) DEFAULT 'Hey there! I am using the Blog App.',
-    joined_date DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6)
+    joined_date DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6),
+    is_deleted BIT(1) DEFAULT 0,
+    is_banned BIT(1) DEFAULT 0,
+    is_email_verified BIT(1) DEFAULT 0
 )AUTO_INCREMENT = 10001;
 
 -- Our Connector Table

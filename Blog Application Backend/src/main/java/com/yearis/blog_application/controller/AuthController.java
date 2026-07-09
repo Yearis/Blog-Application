@@ -1,5 +1,8 @@
 package com.yearis.blog_application.controller;
 
+import com.yearis.blog_application.payload.request.ForgotPasswordRequest;
+import com.yearis.blog_application.payload.request.ResetPasswordRequest;
+import com.yearis.blog_application.payload.request.VerificationRequest;
 import com.yearis.blog_application.payload.request.LoginRequest;
 import com.yearis.blog_application.payload.request.RegisterRequest;
 import com.yearis.blog_application.payload.response.JwtAuthResponse;
@@ -35,6 +38,39 @@ public class AuthController {
         String response = authService.register(registerRequest);
 
         return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+
+    // verify registration
+    @Operation(summary = "Verify registration email", description = "Submit OTP sent to email to verify registration and activate user account")
+    @PostMapping("/register/verify")
+    public ResponseEntity<String> verifyUser(
+            @Valid @RequestBody VerificationRequest verificationRequest) {
+
+        String response = authService.verifyUser(verificationRequest);
+
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    /// Forgot Password
+
+    // request forgot password OTP
+    @Operation(summary = "Request forgot password OTP", description = "Initiate password reset by requesting an OTP code to email")
+    @PostMapping("/forgot-password/request")
+    public ResponseEntity<String> requestForgotPasswordOtp(@Valid @RequestBody ForgotPasswordRequest request) {
+
+        authService.requestForgotPasswordOtp(request);
+
+        return new ResponseEntity<>("Password reset OTP has been sent to your email address.", HttpStatus.OK);
+    }
+
+    // reset password with OTP
+    @Operation(summary = "Reset password with OTP", description = "Submit OTP and the new password to reset account password")
+    @PostMapping("/forgot-password/reset")
+    public ResponseEntity<String> resetPasswordWithOtp(@Valid @RequestBody ResetPasswordRequest request) {
+
+        String response = authService.resetPasswordWithOtp(request);
+
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     /// Login

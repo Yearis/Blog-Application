@@ -32,6 +32,9 @@ public class User {
     @Column(name = "password", nullable = false)
     private String password;
 
+    @Builder.Default
+    private int passwordVersion = 1;
+
     @Column(name = "about")
     @Builder.Default
     private String about = "Hey there! I am using the Blog App.";
@@ -39,6 +42,15 @@ public class User {
     @CreationTimestamp
     @Column(name = "joined_date", nullable = false, updatable = false)
     private LocalDateTime joinedDate;
+
+    @Builder.Default
+    private boolean isDeleted = false;
+
+    @Builder.Default
+    private boolean isBanned = false;
+
+    @Builder.Default
+    private boolean isEmailVerified = false;
 
     // this is for relationship to user from role
 

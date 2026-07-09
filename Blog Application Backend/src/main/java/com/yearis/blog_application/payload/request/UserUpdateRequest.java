@@ -18,9 +18,6 @@ public class UserUpdateRequest {
     @Size(min = 3, max = 20, message = "Username must be between 3 and 20 characters")
     private String username;
 
-    @Email(message = "Invalid email format")
-    private String email;
-
     @Size(max = 250, message = "About section must not exceed 250 characters")
     private String about;
 }

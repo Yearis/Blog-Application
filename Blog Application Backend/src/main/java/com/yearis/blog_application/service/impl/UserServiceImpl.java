@@ -5,9 +5,11 @@ import com.yearis.blog_application.exception.*;
 import com.yearis.blog_application.mappers.UserMapper;
 import com.yearis.blog_application.payload.request.PasswordChangeRequest;
 import com.yearis.blog_application.payload.request.UserUpdateRequest;
+import com.yearis.blog_application.payload.request.VerificationRequest;
 import com.yearis.blog_application.payload.response.UserProfileResponse;
 import com.yearis.blog_application.payload.response.UserUpdateResponse;
 import com.yearis.blog_application.repository.UserRepository;
+import com.yearis.blog_application.service.OtpService;
 import com.yearis.blog_application.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -27,6 +29,7 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
+    private final OtpService otpService;
 
     // get our current user
     private User currentUser() {
@@ -73,29 +76,6 @@ public class UserServiceImpl implements UserService {
             currentUser.setUsername(userUpdateRequest.getUsername());
         }
 
-        // update email
-        if (userUpdateRequest.getEmail() != null) {
-            if (userUpdateRequest.getEmail().trim().isEmpty()) {
-
-                throw new BadRequestException("Email cannot be empty");
-            }
-
-            // new email shouldn't be his current email
-            if (currentUser.getEmail().equals(userUpdateRequest.getEmail())) {
-
-                throw new BadRequestException("New email cannot be same as your current email");
-            }
-
-            // now we check if the user's new email already used or not
-            if (userRepository.existsByEmail(userUpdateRequest.getEmail())) {
-
-                throw new BadRequestException("Email already user.\nTry another email");
-            }
-
-            // now we set the name
-            currentUser.setEmail(userUpdateRequest.getEmail());
-        }
-
         // update about
         if (userUpdateRequest.getAbout() != null) {
 
@@ -106,6 +86,43 @@ public class UserServiceImpl implements UserService {
         User newUser = userRepository.save(currentUser);
 
         return userMapper.mapToUpdateResponse(newUser);
+    }
+
+    @Override
+    @Transactional
+    public void requestEmailChange(com.yearis.blog_application.payload.request.EmailUpdateRequest emailUpdateRequest) {
+        User currentUser = currentUser();
+        String newEmail = emailUpdateRequest.getNewEmail();
+
+        if (currentUser.getEmail().equals(newEmail)) {
+            throw new BadRequestException("New email cannot be same as your current email");
+        }
+
+        if (userRepository.existsByEmail(newEmail)) {
+            throw new BadRequestException("Email already in use. Try another email");
+        }
+
+        otpService.sendOtp(newEmail);
+    }
+
+    @Override
+    @Transactional
+    public String verifyEmail(VerificationRequest request) {
+
+        boolean verified = otpService.verifyOtp(request);
+
+        if (!verified) {
+            throw new InvalidOtpException("Invalid or expired OTP");
+        }
+
+        User currentUser = currentUser();
+
+        currentUser.setEmail(request.getEmail());
+        currentUser.setEmailVerified(true);
+
+        userRepository.save(currentUser);
+
+        return "Email successfully changed";
     }
 
     @Override
