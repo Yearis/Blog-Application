@@ -10,19 +10,18 @@ import com.yearis.blog_application.payload.response.JwtAuthResponse;
 import com.yearis.blog_application.repository.RoleRepository;
 import com.yearis.blog_application.repository.UserRepository;
 import com.yearis.blog_application.security.JwtService;
+import com.yearis.blog_application.security.UserPrincipal;
 import com.yearis.blog_application.service.AuthService;
 import com.yearis.blog_application.service.OtpService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.HashMap;
 import java.util.Set;
 
 @Service
@@ -49,7 +48,8 @@ public class AuthServiceImpl implements AuthService {
             throw new ResourceConflictException("Username or email already taken");
         }
 
-        // this will successfully create the user fields like username, email and pw to entity
+        // this will successfully create the user fields like username, email and pw to
+        // entity
         User user = userMapper.mapToEntity(request);
 
         user.setPassword(passwordEncoder.encode(request.getPassword()));
@@ -133,28 +133,32 @@ public class AuthServiceImpl implements AuthService {
     @Transactional(readOnly = true)
     public JwtAuthResponse login(LoginRequest request) {
 
-        User user = userRepository.findByUsernameOrEmail(request.getUsernameOrEmail(), request.getUsernameOrEmail())
-                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-
-        if (user.isBanned()) {
-            throw new com.yearis.blog_application.exception.UnauthorizedAccessException("Your account has been banned.");
-        }
-
-        if (user.isDeleted()) {
-            throw new com.yearis.blog_application.exception.UnauthorizedAccessException("Your account has been deleted.");
-        }
-
-        if (!user.isEmailVerified()) {
-            throw new com.yearis.blog_application.exception.UnauthorizedAccessException("Your email is not verified. Please verify your email first.");
-        }
-
         // we authenticate our user
         Authentication authentication = authenticationManager.authenticate(
-            new UsernamePasswordAuthenticationToken(request.getUsernameOrEmail(), request.getPassword())
-        );
+                new UsernamePasswordAuthenticationToken(request.getUsernameOrEmail(), request.getPassword()));
 
-        String token = jwtService.generateToken(new HashMap<>(), (UserDetails) authentication.getPrincipal());
+        UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
+        java.util.Map<String, Object> claims = new java.util.HashMap<>();
+        assert principal != null;
+        claims.put("passwordVersion", principal.getPasswordVersion());
+
+        String token = jwtService.generateToken(claims, principal);
 
         return new JwtAuthResponse(token);
+    }
+
+    @Override
+    @Transactional
+    public String logout() {
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal principal) {
+            User user = userRepository.findById(principal.user().getId())
+                    .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+            user.setPasswordVersion(user.getPasswordVersion() + 1);
+            userRepository.save(user);
+            return "Logged out successfully";
+        }
+        throw new BadRequestException("User not authenticated");
     }
 }

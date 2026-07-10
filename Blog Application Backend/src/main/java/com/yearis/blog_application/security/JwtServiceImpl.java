@@ -25,7 +25,13 @@ public class JwtServiceImpl implements JwtService {
     @Override
     public String extractUserName(String token) {
 
-        return extractClaim(token, Claims::getSubject);
+        return extractClaim(token, claims -> claims.getSubject());
+    }
+
+    @Override
+    public int extractPasswordVersion(String token) {
+
+        return extractClaim(token, claims -> claims.get("passwordVersion", Integer.class));
     }
 
     private <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
@@ -58,7 +64,7 @@ public class JwtServiceImpl implements JwtService {
 
     private Date extractExpiration(String token) {
 
-        return extractClaim(token, Claims::getExpiration);
+        return extractClaim(token, claims -> claims.getExpiration());
     }
 
     @Override

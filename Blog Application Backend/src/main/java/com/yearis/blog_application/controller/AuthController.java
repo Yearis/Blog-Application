@@ -84,4 +84,14 @@ public class AuthController {
 
         return new ResponseEntity<>(response, HttpStatus.ACCEPTED);
     }
+
+    // logout currently logged in user
+    @Operation(summary = "Logout a user", description = "Invalidate current JWT session")
+    @PostMapping("/logout")
+    public ResponseEntity<String> logout() {
+
+        String response = authService.logout();
+
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
 }

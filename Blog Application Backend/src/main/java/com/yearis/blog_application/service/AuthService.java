@@ -23,4 +23,7 @@ public interface AuthService {
 
     // login
     JwtAuthResponse login(LoginRequest request);
+
+    // logout
+    String logout();
 }

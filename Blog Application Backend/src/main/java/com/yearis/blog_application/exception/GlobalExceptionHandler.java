@@ -3,6 +3,10 @@ package com.yearis.blog_application.exception;
 import com.yearis.blog_application.exception.response.ErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AccountExpiredException;
+import org.springframework.security.authentication.CredentialsExpiredException;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -77,6 +81,54 @@ public class GlobalExceptionHandler {
 
         error.setStatusCode(HttpStatus.UNAUTHORIZED.value());
         error.setMessage(exception.getMessage());
+        error.setTimeStamp(LocalDateTime.now());
+        error.setDetails(webRequest.getDescription(false));
+
+        return new ResponseEntity<>(error, HttpStatus.UNAUTHORIZED);
+    }
+
+    @ExceptionHandler(AccountExpiredException.class)
+    public ResponseEntity<ErrorResponse> handleAccountExpired(WebRequest webRequest) {
+
+        ErrorResponse error = new ErrorResponse();
+        error.setStatusCode(HttpStatus.FORBIDDEN.value());
+        error.setMessage("Your account has been deleted.");
+        error.setTimeStamp(LocalDateTime.now());
+        error.setDetails(webRequest.getDescription(false));
+
+        return new ResponseEntity<>(error, HttpStatus.FORBIDDEN);
+    }
+
+    @ExceptionHandler(LockedException.class)
+    public ResponseEntity<ErrorResponse> handleLocked(WebRequest webRequest) {
+
+        ErrorResponse error = new ErrorResponse();
+        error.setStatusCode(HttpStatus.FORBIDDEN.value());
+        error.setMessage("Your account has been banned.");
+        error.setTimeStamp(LocalDateTime.now());
+        error.setDetails(webRequest.getDescription(false));
+
+        return new ResponseEntity<>(error, HttpStatus.FORBIDDEN);
+    }
+
+    @ExceptionHandler(DisabledException.class)
+    public ResponseEntity<ErrorResponse> handleDisabled(WebRequest webRequest) {
+
+        ErrorResponse error = new ErrorResponse();
+        error.setStatusCode(HttpStatus.UNAUTHORIZED.value());
+        error.setMessage("Your email is not verified. Please verify your email first.");
+        error.setTimeStamp(LocalDateTime.now());
+        error.setDetails(webRequest.getDescription(false));
+
+        return new ResponseEntity<>(error, HttpStatus.UNAUTHORIZED);
+    }
+
+    @ExceptionHandler(CredentialsExpiredException.class)
+    public ResponseEntity<ErrorResponse> handleCredentialsExpired(WebRequest webRequest) {
+
+        ErrorResponse error = new ErrorResponse();
+        error.setStatusCode(HttpStatus.UNAUTHORIZED.value());
+        error.setMessage("Your session has expired. Please log in again.");
         error.setTimeStamp(LocalDateTime.now());
         error.setDetails(webRequest.getDescription(false));
 
