@@ -39,4 +39,6 @@ public interface PostService {
 
     // feed related to the users that current user is following
     List<PostResponse> getPersonalFeed(int pageNo, int pageSize);
+
+    void restorePost(Long id);
 }

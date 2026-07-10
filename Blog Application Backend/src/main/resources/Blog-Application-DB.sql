@@ -41,10 +41,11 @@ CREATE TABLE IF NOT EXISTS posts (
     content TEXT NOT NULL,
     created_date DATETIME(6), -- as we use LocalDateTime
     edited BIT(1) DEFAULT 0,
+    is_deleted BIT(1) DEFAULT 0,
     likes INT DEFAULT 1,
     last_notified_like_milestone INT DEFAULT 0,
     user_id BIGINT, -- foreign key for user_id
-	
+
     --  Relationship: Many post -> 1 user
     FOREIGN KEY(user_id)
     REFERENCES users(id)
@@ -57,6 +58,7 @@ CREATE TABLE IF NOT EXISTS comments (
 	body TEXT NOT NULL,	
     created_date DATETIME(6),
     edited BIT(1) DEFAULT 0,
+    is_deleted BIT(1) DEFAULT 0,
     likes INT DEFAULT 1,
     last_notified_like_milestone INT DEFAULT 0,
     user_id BIGINT, -- foreign key 1 for user_id

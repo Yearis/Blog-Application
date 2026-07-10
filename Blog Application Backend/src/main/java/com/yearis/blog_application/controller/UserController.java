@@ -47,6 +47,14 @@ public class UserController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    // delete user profile
+    @Operation(summary = "Delete user account", description = "Soft delete current user's profile and invalidate active sessions")
+    @DeleteMapping("/profile")
+    public ResponseEntity<String> deleteProfile() {
+        userService.deleteCurrentUserAccount();
+        return new ResponseEntity<>("Your account has been deleted successfully.", HttpStatus.OK);
+    }
+
     // request email change
     @Operation(summary = "Request email change", description = "Initiates email change process by sending an OTP to the new email address.")
     @PostMapping("/email/change")

@@ -3,8 +3,8 @@ package com.yearis.blog_application.service.impl;
 import com.yearis.blog_application.entity.Comment;
 import com.yearis.blog_application.entity.Like;
 import com.yearis.blog_application.entity.Post;
-import com.yearis.blog_application.entity.Save;
 import com.yearis.blog_application.entity.User;
+import com.yearis.blog_application.entity.Save;
 import com.yearis.blog_application.enums.NotificationType;
 import com.yearis.blog_application.exception.BadRequestException;
 import com.yearis.blog_application.exception.ResourceNotFoundException;
@@ -12,7 +12,11 @@ import com.yearis.blog_application.exception.UnAuthenticatedException;
 import com.yearis.blog_application.mappers.CommentMapper;
 import com.yearis.blog_application.payload.request.CommentRequest;
 import com.yearis.blog_application.payload.response.CommentResponse;
-import com.yearis.blog_application.repository.*;
+import com.yearis.blog_application.repository.CommentRepository;
+import com.yearis.blog_application.repository.LikeRepository;
+import com.yearis.blog_application.repository.PostRepository;
+import com.yearis.blog_application.repository.SaveRepository;
+import com.yearis.blog_application.repository.UserRepository;
 import com.yearis.blog_application.service.CommentService;
 import com.yearis.blog_application.service.NotificationService;
 import lombok.RequiredArgsConstructor;
@@ -30,8 +34,8 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
-@Transactional(readOnly = true)
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class CommentServiceImpl implements CommentService {
 
     private final CommentRepository commentRepository;
@@ -99,26 +103,7 @@ public class CommentServiceImpl implements CommentService {
         likeRepository.save(firstLike);
 
         // sending notification
-        if (newComment.getParent() == null) {
-            if (!currentUser.getId().equals(post.getAuthor().getId())) {
-                notificationService.createNotification(
-                        currentUser.getId(),
-                        post.getAuthor().getId(),
-                        post.getId(),
-                        NotificationType.COMMENT
-                );
-            }
-        } else {
-            Comment parent = newComment.getParent();
-            if (!currentUser.getId().equals(parent.getAuthor().getId())) {
-                notificationService.createNotification(
-                        currentUser.getId(),
-                        parent.getAuthor().getId(),
-                        newComment.getId(),
-                        NotificationType.REPLY
-                );
-            }
-        }
+        
 
         return commentMapper.mapToResponse(newComment);
     }
@@ -256,33 +241,31 @@ public class CommentServiceImpl implements CommentService {
         boolean isPostOwner = currentUser.equals(postOwner);
         boolean isAdmin = currentUser.getRoles().stream().anyMatch(role -> role.getName().equals("ROLE_ADMIN"));
 
-        // as an admin should be allowed to delete inappropriate posts
         if (!isCommentOwner && !isPostOwner && !isAdmin) {
 
             throw new UnAuthenticatedException("Unauthorized Access!");
         }
 
-        // now we need it so that when parent comment is deleted it doesn't collapse the replies
+        // as an admin should be allowed to delete inappropriate comments
+        if (isAdmin && !isCommentOwner) {
 
-        // check if any replies in the list
-        if (comment.getReplies() != null && !comment.getReplies().isEmpty()) {
-
-            if ((isAdmin || isPostOwner) && !isCommentOwner) {
-                comment.setBody("[removed by admin]"); // Admin or Post Owner removed it
-            } else {
-                comment.setBody("[deleted by user]"); // Author deleted it
-            }
-
-            comment.setAuthor(null);
-            comment.setEdited(true);
-
-            // now we save this rather than deleting in a way it's an update
-            commentRepository.save(comment);
+            // send a notification to the comment author
+            notificationService.createNotification(currentUser.getId(), commentOwner.getId(), commentId, NotificationType.DELETED);
         } else {
-
-            // if their no comments we can safely delete it
-            commentRepository.delete(comment);
+            comment.setBody("[deleted by user]");
+            comment.setAuthor(null);
         }
+
+        comment.setDeleted(true);
+        commentRepository.save(comment);
+    }
+
+    @Override
+    @Transactional
+    public void restoreComment(Long id) {
+
+
+        commentRepository.restoreCommentById(id);
     }
 
     /// --- Custom Methods ---
@@ -341,17 +324,15 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<CommentResponse> findSavedCommentsByUserId(Long userId, int pageNo, int pageSize) {
-
         User currentUser = currentUser();
 
         if (!currentUser.getId().equals(userId)) {
-
             throw new UnAuthenticatedException("Unauthorized access");
         }
 
         Sort sort = Sort.by("createdDate").descending();
-
         Pageable pageable = PageRequest.of(pageNo, pageSize, sort);
 
         Page<Save> savedComments = saveRepository.findByUserIdAndCommentIsNotNull(userId, pageable);

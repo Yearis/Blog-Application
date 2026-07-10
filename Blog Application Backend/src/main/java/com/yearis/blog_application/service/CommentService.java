@@ -37,4 +37,6 @@ public interface CommentService {
     List<CommentResponse> findLikedCommentsByUserId(Long userId, int pageNo, int pageSize);
 
     List<CommentResponse> findSavedCommentsByUserId(Long userId, int pageNo, int pageSize);
+
+    void restoreComment(Long id);
 }

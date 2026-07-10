@@ -4,12 +4,14 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 @Entity
 @Table(name = "comments")
+@SQLRestriction("is_deleted = false")
 @NoArgsConstructor // using lombok to generate a no arg constructor
 @AllArgsConstructor // using lombok to generate all arg constructor
 // @Data // using lombok to generate getter/setter and toString methods (BUT this is dangerous)
@@ -44,6 +46,10 @@ public class Comment {
     @Builder.Default
     @Column(name = "last_notified_like_milestone")
     private int lastNotifiedLikeMilestone = 0;
+
+    @Column(name = "is_deleted")
+    @Builder.Default
+    private boolean isDeleted = false;
 
     // this is for relationship to comment from post and user
 

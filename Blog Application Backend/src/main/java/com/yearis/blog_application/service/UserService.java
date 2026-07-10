@@ -20,4 +20,12 @@ public interface UserService {
     List<UserProfileResponse> searchUsers(String username);
 
     UserProfileResponse getPublicProfile(Long id);
+
+    void deleteCurrentUserAccount();
+
+    void banUser(Long id);
+
+    void unbanUser(Long id);
+
+    void restoreUser(Long id);
 }

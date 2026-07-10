@@ -180,4 +180,40 @@ public class UserServiceImpl implements UserService {
         return userMapper.mapToProfileResponse(user);
     }
 
+    @Override
+    @Transactional
+    public void deleteCurrentUserAccount() {
+        User currentUser = currentUser();
+        currentUser.setDeleted(true);
+        currentUser.setPasswordVersion(currentUser.getPasswordVersion() + 1);
+        userRepository.save(currentUser);
+    }
+
+    @Override
+    @Transactional
+    public void banUser(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "id", id));
+        user.setBanned(true);
+        user.setPasswordVersion(user.getPasswordVersion() + 1);
+        userRepository.save(user);
+    }
+
+    @Override
+    @Transactional
+    public void unbanUser(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "id", id));
+        user.setBanned(false);
+        userRepository.save(user);
+    }
+
+    @Override
+    @Transactional
+    public void restoreUser(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "id", id));
+        user.setDeleted(false);
+        userRepository.save(user);
+    }
 }

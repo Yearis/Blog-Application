@@ -38,7 +38,6 @@ public class PostServiceImpl implements PostService {
 
     private final PostRepository postRepository;
     private final UserRepository userRepository;
-    private final CommentRepository commentRepository;
     private final LikeRepository likeRepository;
     private final PostMapper postMapper;
     private final FollowRepository followRepository;
@@ -202,27 +201,33 @@ public class PostServiceImpl implements PostService {
             throw new UnAuthenticatedException("Unauthorized Access!");
         }
 
-        // now we need it so that when post is deleted it doesn't collapse the comments
-        // check if any comments in the list
-        boolean hasComments = commentRepository.existsByPostId(id);
-        if (hasComments) {
-
-            if (isAdmin && !isOwner) {
-                post.setContent("[removed by admin]"); // Admin removed it
-            } else {
-                post.setContent("[deleted by user]"); // User deleted it
-            }
-
-            post.setAuthor(null);
-            post.setEdited(true);
-            postRepository.save(post);
+        if (isAdmin && !isOwner) {
+            // send a notification to author
+            notificationService.createNotification(currentUser.getId(), owner.getId(), post.getId(), NotificationType.DELETED);
         } else {
-
-            postRepository.delete(post);
+            post.setContent("[deleted by user]");
+            post.setAuthor(null);
         }
+
+        post.setDeleted(true);
+        postRepository.save(post);
 
         // we delete the vector for this post so it won't be recommended
         recommendationService.deletePostVector(id);
+    }
+
+    @Override
+    @Transactional
+    public void restorePost(Long id) {
+        // 1. Bypass SQL restriction to mark it active
+        postRepository.restorePostById(id);
+
+        // 2. Fetch the restored post to recreate its vector
+        Post post = postRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Post", "id", id));
+
+        String contentToEmbed = post.getTitle() + " " + post.getContent();
+        recommendationService.savePostVector(post.getId(), contentToEmbed);
     }
 
     /// --- Custom Methods ---

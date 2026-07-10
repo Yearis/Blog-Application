@@ -93,7 +93,7 @@ public class RecommendationServiceImpl implements RecommendationService {
 
         for (Post post : posts) {
 
-            if (post.getAuthor() == null ||
+            if (post.getAuthor() == null || post.isDeleted() ||
                     "[deleted by user]".equals(post.getContent()) ||
                     "[removed by admin]".equals(post.getContent())) {
                 log.info("Skipping soft-deleted post ID: {} during sync.", post.getId());
