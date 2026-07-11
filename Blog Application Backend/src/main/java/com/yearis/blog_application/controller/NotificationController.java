@@ -1,5 +1,6 @@
 package com.yearis.blog_application.controller;
 
+import com.yearis.blog_application.enums.NotificationType;
 import com.yearis.blog_application.payload.response.NotificationResponse;
 import com.yearis.blog_application.security.UserPrincipal;
 import com.yearis.blog_application.service.NotificationService;
@@ -35,13 +36,14 @@ public class NotificationController {
     }
 
     // Get notifications for current user
-    @Operation(summary = "Get user notifications", description = "Retrieve a paginated list of notifications for the logged-in user")
+    @Operation(summary = "Get user notifications", description = "Retrieve a paginated list of notifications for the logged-in user, optionally filtered by type")
     @GetMapping
     public ResponseEntity<List<NotificationResponse>> getNotifications(
+            @RequestParam(value = "type", required = false) NotificationType type,
             @RequestParam(value = "pageNo", defaultValue = "0", required = false) int pageNo,
             @RequestParam(value = "pageSize", defaultValue = "10", required = false) int pageSize) {
         
-        List<NotificationResponse> notifications = notificationService.findNotificationsByRecipient(pageNo, pageSize);
+        List<NotificationResponse> notifications = notificationService.findNotificationsByRecipient(type, pageNo, pageSize);
         return new ResponseEntity<>(notifications, HttpStatus.OK);
     }
 

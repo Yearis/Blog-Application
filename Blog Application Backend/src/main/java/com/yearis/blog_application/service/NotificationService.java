@@ -9,7 +9,7 @@ public interface NotificationService {
 
     void createNotification(Long senderId, Long recipientId, Long targetId, NotificationType type);
 
-    List<NotificationResponse> findNotificationsByRecipient(int pageNo, int pageSize);
+    List<NotificationResponse> findNotificationsByRecipient(NotificationType type, int pageNo, int pageSize);
 
     void deleteNotification(Long notificationId);
 

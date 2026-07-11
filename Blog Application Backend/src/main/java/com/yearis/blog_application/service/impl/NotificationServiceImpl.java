@@ -70,7 +70,7 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<NotificationResponse> findNotificationsByRecipient(int pageNo, int pageSize) {
+    public List<NotificationResponse> findNotificationsByRecipient(NotificationType type, int pageNo, int pageSize) {
 
         User currentuser = currentUser();
 
@@ -78,7 +78,12 @@ public class NotificationServiceImpl implements NotificationService {
 
         Pageable pageable = PageRequest.of(pageNo, pageSize, sort);
 
-        Page<Notification> notifications = notificationRepository.findByRecipientId(currentuser.getId(), pageable);
+        Page<Notification> notifications;
+        if (type != null) {
+            notifications = notificationRepository.findByRecipientIdAndType(currentuser.getId(), type, pageable);
+        } else {
+            notifications = notificationRepository.findByRecipientId(currentuser.getId(), pageable);
+        }
 
         return notifications.stream()
                 .map(notificationMapper::mapToResponse)

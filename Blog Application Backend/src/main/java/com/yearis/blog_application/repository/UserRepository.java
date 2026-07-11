@@ -2,6 +2,8 @@ package com.yearis.blog_application.repository;
 
 import com.yearis.blog_application.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -27,5 +29,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     // required during registration to check if a username is already occupied by user as our username field is unique
     Boolean existsByUsername(String userName);
+
+    @Query("SELECT u FROM User u JOIN u.roles r WHERE r.name = :roleName")
+    List<User> findByRoleName(@Param("roleName") String roleName);
 
 }

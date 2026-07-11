@@ -7,5 +7,6 @@ public enum NotificationType {
     LIKE_COMMENT,
     COMMENT,
     REPLY,
-    DELETED
+    DELETED,
+    REPORT
 }

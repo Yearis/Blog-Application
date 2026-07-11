@@ -1,0 +1,19 @@
+FUTURE FEATURES / TO-DO SYSTEM IDEAS
+
+1. STRIKE & WARNING SYSTEM (AUTOMATIC BANNING)
+==============================================
+Description:
+A moderation mechanism where admins can issue "strikes" (warnings) to users instead of banning them immediately. Once a user reaches 3 strikes, the system automatically bans them permanently.
+
+How it works:
+- Database Schema:
+  Add an integer column `strikes` (defaulting to 0) to the `User` entity.
+- Strike Endpoint:
+  Expose a PUT endpoint `PUT /api/admin/users/{userId}/strike` for administrators.
+- Operation Details:
+  When an admin files a strike:
+  1. Increment the user's `strikes` count by 1 in the database.
+  2. If the count reaches 3, set `isBanned = true` and increment the user's `passwordVersion` to log them out of all active devices immediately.
+  3. Send a system notification of type `WARNING`/`STRIKE` to the user to inform them of the violation (harassment, spam, hate speech) and their current strike count.
+- Unban/Reset strikes:
+  If an admin decides to unban the user manually, their `strikes` count can be reset back to 0.
