@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -17,6 +18,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -61,6 +63,9 @@ public class SecurityConfig {
 
                         // this for reading posts or comments only
                         .requestMatchers(HttpMethod.GET, "/api/posts/**").permitAll()
+
+                        // public feed
+                        .requestMatchers(HttpMethod.GET, "/api/feed/global").permitAll()
 
                         // swagger docs
                         .requestMatchers( "/swagger-ui/**", "/v3/api-docs/**",

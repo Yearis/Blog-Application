@@ -1,8 +1,7 @@
 package com.yearis.blog_application.controller;
 
-import com.yearis.blog_application.entity.User;
 import com.yearis.blog_application.payload.response.NotificationResponse;
-import com.yearis.blog_application.repository.UserRepository;
+import com.yearis.blog_application.security.UserPrincipal;
 import com.yearis.blog_application.service.NotificationService;
 import com.yearis.blog_application.service.SseService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,13 +11,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
-import java.util.Objects;
 
 @Tag(name = "Notification Rest API Endpoints", description = "Operations related to real-time notifications and subscriptions")
 @RestController
@@ -28,21 +25,13 @@ public class NotificationController {
 
     private final SseService sseService;
     private final NotificationService notificationService;
-    private final UserRepository userRepository;
-
-    // Retrieve current logged-in user securely
-    private User currentUser() {
-        String usernameOrEmail = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
-        return userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-    }
 
     // Subscribe to SSE stream
     @Operation(summary = "Subscribe to notifications stream", description = "Establish a Server-Sent Events connection for real-time notifications")
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter streamNotifications() {
-        User currentUser = currentUser();
-        return sseService.subscribe(currentUser.getId());
+    public SseEmitter streamNotifications(@AuthenticationPrincipal UserPrincipal principal) {
+
+        return sseService.subscribe(principal.user().getId());
     }
 
     // Get notifications for current user
