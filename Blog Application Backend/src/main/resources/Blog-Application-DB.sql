@@ -184,22 +184,3 @@ CREATE TABLE IF NOT EXISTS history(
     CONSTRAINT user_visited_post
     UNIQUE (user_id, post_id)
 ) AUTO_INCREMENT = 10001;
-
--- Our Roles
-INSERT IGNORE INTO roles (id, name) VALUES (1, 'ROLE_ADMIN');
-INSERT IGNORE INTO roles (id, name) VALUES (2, 'ROLE_USER');
-
--- Our Admin User
-INSERT IGNORE INTO users (id, username, email, password, about, joined_date)
-VALUES (
-           10001,
-           'Yearis',
-           'khush8751@gmail.com',
-           '$2a$10$9/3XwPNeHyNBkIwMEibeXOED5bIrAsZStKAKqHdSM0xec8FVO90Ie',
-           'I am the Admin User.',
-           NOW()
-       );
-
--- Assign admin and user role to me
-INSERT IGNORE INTO users_roles (user_id, role_id) VALUES (10001, 1);
-INSERT IGNORE INTO users_roles (user_id, role_id) VALUES (10001, 2);

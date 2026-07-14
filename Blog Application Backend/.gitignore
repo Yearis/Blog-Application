@@ -6,6 +6,7 @@ target/
 
 .env
 src/main/resources/reset-db.sql
+src/main/resources/test.sql
 
 ### STS ###
 .apt_generated
