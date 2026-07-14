@@ -44,6 +44,13 @@ services:
             DB_USERNAME: ${DB_USERNAME}
             DB_PASSWORD: ${DB_PASSWORD}
             JWT_SECRET: ${JWT_SECRET}
+            HF_ACCESS_TOKEN: ${HF_ACCESS_TOKEN}
+            BREVO_SMTP_HOST: ${BREVO_SMTP_HOST}
+            BREVO_SMTP_PORT: ${BREVO_SMTP_PORT}
+            MAIL_SENDER: ${MAIL_SENDER}
+            BREVO_SMTP_USERNAME: ${BREVO_SMTP_USERNAME}
+            BREVO_SMTP_PASSWORD: ${BREVO_SMTP_PASSWORD}
+            QDRANT_URL: http://qdrant:6333
 
     # 3rd technology is Qdrant Vector DB
     qdrant:
@@ -61,6 +68,7 @@ volumes:
     qdrant_data:
 
 # commands
+#   To build the container : docker-compose up --build -d
 #   To run the container: docker-compose up -d
 #   To check status: docker ps
 

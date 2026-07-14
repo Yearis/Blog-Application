@@ -1,13 +1,16 @@
 package com.yearis.blog_application.service.impl;
 
+import com.yearis.blog_application.entity.Role;
 import com.yearis.blog_application.entity.User;
 import com.yearis.blog_application.exception.*;
 import com.yearis.blog_application.mappers.UserMapper;
 import com.yearis.blog_application.payload.request.PasswordChangeRequest;
+import com.yearis.blog_application.payload.request.RoleUpdateRequest;
 import com.yearis.blog_application.payload.request.UserUpdateRequest;
 import com.yearis.blog_application.payload.request.VerificationRequest;
 import com.yearis.blog_application.payload.response.UserProfileResponse;
 import com.yearis.blog_application.payload.response.UserUpdateResponse;
+import com.yearis.blog_application.repository.RoleRepository;
 import com.yearis.blog_application.repository.UserRepository;
 import com.yearis.blog_application.service.OtpService;
 import com.yearis.blog_application.service.UserService;
@@ -20,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 @Service
 @Transactional(readOnly = true)
@@ -30,6 +34,7 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
     private final OtpService otpService;
+    private final RoleRepository roleRepository;
 
     // get our current user
     private User currentUser() {
@@ -215,5 +220,65 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", id));
         user.setDeleted(false);
         userRepository.save(user);
+    }
+
+    @Override
+    @Transactional
+    public String updateUserRole(RoleUpdateRequest request) {
+
+        User currentUser = currentUser();
+
+        User targetUser = userRepository.findById(request.getUserId())
+                .orElseThrow(() -> new ResourceNotFoundException("User", "id", request.getUserId()));
+
+        boolean promoterIsSuperAdmin = currentUser.getRoles().stream()
+                .anyMatch(r -> "ROLE_SUPER_ADMIN".equalsIgnoreCase(r.getName()));
+
+        boolean promoterIsAdmin = currentUser.getRoles().stream()
+                .anyMatch(r -> "ROLE_ADMIN".equalsIgnoreCase(r.getName()));
+
+        boolean targetIsSuperAdmin = targetUser.getRoles().stream()
+                .anyMatch(r -> "ROLE_SUPER_ADMIN".equalsIgnoreCase(r.getName()));
+
+        boolean targetIsAdmin = targetUser.getRoles().stream()
+                .anyMatch(r -> "ROLE_ADMIN".equalsIgnoreCase(r.getName()));
+
+        if (!promoterIsSuperAdmin && !promoterIsAdmin) {
+
+            throw new UnauthorizedAccessException("You do not have permission to manage roles.");
+        }
+
+        // A SUPER_ADMIN can assign any valid role
+        if (promoterIsSuperAdmin) {
+            if (!"ROLE_SUPER_ADMIN".equalsIgnoreCase(request.getRoleName()) &&
+                !"ROLE_ADMIN".equalsIgnoreCase(request.getRoleName()) &&
+                !"ROLE_USER".equalsIgnoreCase(request.getRoleName())) {
+
+                throw new BadRequestException("Invalid role name: " + request.getRoleName());
+            }
+        } else {
+            // promoterIsAdmin is true
+            // Admin can only modify target if target is currently ROLE_USER (not Admin, not Super Admin)
+            if (targetIsSuperAdmin || targetIsAdmin) {
+
+                throw new UnauthorizedAccessException("You can only modify users of a lower rank than yours.");
+            }
+
+            // Admin can only assign ROLE_ADMIN or ROLE_USER
+            if (!"ROLE_ADMIN".equalsIgnoreCase(request.getRoleName()) &&
+                !"ROLE_USER".equalsIgnoreCase(request.getRoleName())) {
+
+                throw new UnauthorizedAccessException("You cannot assign a role higher than yours.");
+            }
+        }
+
+        Role targetRole = roleRepository.findByName(request.getRoleName())
+                .orElseThrow(() -> new ResourceNotFoundException("Role", "name", request.getRoleName()));
+
+        targetUser.setRoles(Set.of(targetRole));
+        targetUser.setPasswordVersion(targetUser.getPasswordVersion() + 1); // Invalidate sessions
+        userRepository.save(targetUser);
+
+        return "Role updated successfully. Active sessions invalidated.";
     }
 }

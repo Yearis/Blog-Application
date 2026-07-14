@@ -3,8 +3,10 @@ package com.yearis.blog_application.controller;
 import com.yearis.blog_application.service.CommentService;
 import com.yearis.blog_application.service.PostService;
 import com.yearis.blog_application.service.UserService;
+import com.yearis.blog_application.payload.request.RoleUpdateRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,12 +17,19 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "Admin Rest API Endpoints", description = "Operations restricted to system administrators")
 @RestController
 @RequestMapping("/api/admin")
-@PreAuthorize("hasRole('ROLE_ADMIN')")
+@PreAuthorize("hasAnyRole('ROLE_ADMIN', 'ROLE_SUPER_ADMIN')")
 public class AdminController {
 
     private final UserService userService;
     private final PostService postService;
     private final CommentService commentService;
+
+    @Operation(summary = "Update user role", description = "Updates a user's role. Restricted to higher rank than target user.")
+    @PutMapping("/users/role")
+    public ResponseEntity<String> updateUserRole(@Valid @RequestBody RoleUpdateRequest request) {
+        String message = userService.updateUserRole(request);
+        return new ResponseEntity<>(message, HttpStatus.OK);
+    }
 
     @Operation(summary = "Ban a user", description = "Bans the user and invalidates all their active login sessions immediately.")
     @PutMapping("/users/{userId}/ban")

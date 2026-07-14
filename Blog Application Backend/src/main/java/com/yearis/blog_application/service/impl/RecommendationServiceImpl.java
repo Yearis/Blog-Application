@@ -8,7 +8,6 @@ import com.yearis.blog_application.repository.LikeRepository;
 import com.yearis.blog_application.repository.PostRepository;
 import com.yearis.blog_application.repository.UserRepository;
 import com.yearis.blog_application.service.HistoryService;
-import com.yearis.blog_application.service.PostService;
 import com.yearis.blog_application.service.RecommendationService;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -40,7 +39,6 @@ public class RecommendationServiceImpl implements RecommendationService {
     private final LikeRepository likeRepository;
     private final PostMapper postMapper;
     private final HistoryService historyService;
-    private final PostService postService;
 
     private User currentUser() {
         String usernameOrEmail = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
@@ -228,8 +226,10 @@ public class RecommendationServiceImpl implements RecommendationService {
         if (eligibleVectors.isEmpty()) {
 
             // fresh acc we use our global feed
-
-            return postService.getGlobalFeed(pageNo, pageSize);
+            Pageable pageable = PageRequest.of(pageNo, pageSize);
+            return postRepository.getGlobalFeed(pageable).stream()
+                    .map(postMapper::mapToResponse)
+                    .toList();
         } else {
 
             for (int i = 0; i < 384; i++) {

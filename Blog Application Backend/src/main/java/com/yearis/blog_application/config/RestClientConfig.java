@@ -21,11 +21,14 @@ public class RestClientConfig {
                 .build();
     }
 
+    @Value("${qdrant.url}")
+    private String qdrantUrl;
+
     @Bean
     public RestClient qdrantClient() {
 
         return RestClient.builder()
-                .baseUrl("http://localhost:6333")
+                .baseUrl(qdrantUrl)
                 .defaultHeader("Content-Type", "application/json")
                 .build();
     }
