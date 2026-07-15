@@ -74,7 +74,7 @@ public class NotificationServiceImpl implements NotificationService {
 
         User currentuser = currentUser();
 
-        Sort sort = Sort.by("createdDate").descending();
+        Sort sort = Sort.by("createdAt").descending();
 
         Pageable pageable = PageRequest.of(pageNo, pageSize, sort);
 

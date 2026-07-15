@@ -332,7 +332,7 @@ public class CommentServiceImpl implements CommentService {
             throw new UnAuthenticatedException("Unauthorized access");
         }
 
-        Sort sort = Sort.by("createdDate").descending();
+        Sort sort = Sort.by("createdAt").descending();
         Pageable pageable = PageRequest.of(pageNo, pageSize, sort);
 
         Page<Save> savedComments = saveRepository.findByUserIdAndCommentIsNotNull(userId, pageable);

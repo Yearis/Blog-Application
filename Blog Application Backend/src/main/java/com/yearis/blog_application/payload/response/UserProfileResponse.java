@@ -14,4 +14,6 @@ public class UserProfileResponse {
     private String username;
     private String about;
     private LocalDateTime joinedDate;
+    private long followersCount;
+    private long followingCount;
 }

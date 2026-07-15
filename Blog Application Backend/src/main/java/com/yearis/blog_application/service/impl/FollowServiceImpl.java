@@ -124,7 +124,12 @@ public class FollowServiceImpl implements FollowService {
         Page<User> followersPage = followRepository.getFollowersById(userId, pageable);
 
         return followersPage.stream()
-                .map(userMapper::mapToProfileResponse)
+                .map(user -> {
+                    UserProfileResponse response = userMapper.mapToProfileResponse(user);
+                    response.setFollowersCount(followRepository.countFollowersByUserId(user.getId()));
+                    response.setFollowingCount(followRepository.countFollowingByUserId(user.getId()));
+                    return response;
+                })
                 .toList();
     }
 
@@ -137,7 +142,12 @@ public class FollowServiceImpl implements FollowService {
         Page<User> followingPage = followRepository.getFollowingById(userId, pageable);
 
         return followingPage.stream()
-                .map(userMapper::mapToProfileResponse)
+                .map(user -> {
+                    UserProfileResponse response = userMapper.mapToProfileResponse(user);
+                    response.setFollowersCount(followRepository.countFollowersByUserId(user.getId()));
+                    response.setFollowingCount(followRepository.countFollowingByUserId(user.getId()));
+                    return response;
+                })
                 .toList();
     }
 

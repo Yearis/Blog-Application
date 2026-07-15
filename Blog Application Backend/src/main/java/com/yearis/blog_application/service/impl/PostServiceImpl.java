@@ -105,7 +105,7 @@ public class PostServiceImpl implements PostService {
 
     // finding a post by its ID
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public PostResponse findPostById(Long id) {
 
         // we find the post if it doesn't exist, we throw an error
@@ -289,7 +289,7 @@ public class PostServiceImpl implements PostService {
             throw new UnAuthenticatedException("Unauthorized access");
         }
 
-        Sort sort = Sort.by("createdDate").descending();
+        Sort sort = Sort.by("createdAt").descending();
 
         Pageable pageable = PageRequest.of(pageNo, pageSize, sort);
 

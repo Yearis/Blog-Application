@@ -58,22 +58,4 @@ public class FollowController {
         List<UserProfileResponse> following = followService.getFollowing(userId, pageNo, pageSize);
         return new ResponseEntity<>(following, HttpStatus.OK);
     }
-
-    @Operation(summary = "Get followers count", description = "Get the total count of followers for a user")
-    @GetMapping("/{userId}/followers/count")
-    public ResponseEntity<Long> countFollowers(
-            @Parameter(description = "ID of the user") @PathVariable Long userId) {
-        
-        long count = followService.countFollowersById(userId);
-        return new ResponseEntity<>(count, HttpStatus.OK);
-    }
-
-    @Operation(summary = "Get following count", description = "Get the total count of users followed by a user")
-    @GetMapping("/{userId}/following/count")
-    public ResponseEntity<Long> countFollowing(
-            @Parameter(description = "ID of the user") @PathVariable Long userId) {
-        
-        long count = followService.countFollowingById(userId);
-        return new ResponseEntity<>(count, HttpStatus.OK);
-    }
 }

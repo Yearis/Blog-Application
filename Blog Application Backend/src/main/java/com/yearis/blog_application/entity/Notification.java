@@ -30,7 +30,7 @@ public class Notification {
     private Long targetId;
 
     @Builder.Default
-    @Column(name = "read")
+    @Column(name = "`read`")
     private boolean isRead = false;
 
     @CreationTimestamp

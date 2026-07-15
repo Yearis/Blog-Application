@@ -10,6 +10,7 @@ import com.yearis.blog_application.payload.request.UserUpdateRequest;
 import com.yearis.blog_application.payload.request.VerificationRequest;
 import com.yearis.blog_application.payload.response.UserProfileResponse;
 import com.yearis.blog_application.payload.response.UserUpdateResponse;
+import com.yearis.blog_application.repository.FollowRepository;
 import com.yearis.blog_application.repository.RoleRepository;
 import com.yearis.blog_application.repository.UserRepository;
 import com.yearis.blog_application.service.OtpService;
@@ -35,6 +36,7 @@ public class UserServiceImpl implements UserService {
     private final UserMapper userMapper;
     private final OtpService otpService;
     private final RoleRepository roleRepository;
+    private final FollowRepository followRepository;
 
     // get our current user
     private User currentUser() {
@@ -171,7 +173,12 @@ public class UserServiceImpl implements UserService {
         List<User> users = userRepository.findByUsernameContaining(username);
 
         return users.stream()
-                .map(userMapper::mapToProfileResponse)
+                .map(user -> {
+                    UserProfileResponse response = userMapper.mapToProfileResponse(user);
+                    response.setFollowersCount(followRepository.countFollowersByUserId(user.getId()));
+                    response.setFollowingCount(followRepository.countFollowingByUserId(user.getId()));
+                    return response;
+                })
                 .toList();
     }
 
@@ -182,7 +189,10 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", id));
 
-        return userMapper.mapToProfileResponse(user);
+        UserProfileResponse response = userMapper.mapToProfileResponse(user);
+        response.setFollowersCount(followRepository.countFollowersByUserId(id));
+        response.setFollowingCount(followRepository.countFollowingByUserId(id));
+        return response;
     }
 
     @Override

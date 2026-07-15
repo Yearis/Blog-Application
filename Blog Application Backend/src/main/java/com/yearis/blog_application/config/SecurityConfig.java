@@ -52,7 +52,7 @@ public class SecurityConfig {
                         .requestMatchers("/", "/blog-application",
                                 "/index.html", "/static/**",
                                 "/css/**", "/js/**",
-                                "/actuator/**").permitAll()
+                                "/actuator/**", "/error").permitAll()
 
                         // authentication login/register
                         .requestMatchers("/api/auth/**").permitAll()
