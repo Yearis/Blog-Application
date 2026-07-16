@@ -285,7 +285,9 @@ public class UserServiceImpl implements UserService {
         Role targetRole = roleRepository.findByName(request.getRoleName())
                 .orElseThrow(() -> new ResourceNotFoundException("Role", "name", request.getRoleName()));
 
-        targetUser.setRoles(Set.of(targetRole));
+        Set<Role> roles = new java.util.HashSet<>();
+        roles.add(targetRole);
+        targetUser.setRoles(roles);
         targetUser.setPasswordVersion(targetUser.getPasswordVersion() + 1); // Invalidate sessions
         userRepository.save(targetUser);
 

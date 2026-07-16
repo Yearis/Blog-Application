@@ -251,6 +251,8 @@ public class CommentServiceImpl implements CommentService {
 
             // send a notification to the comment author
             notificationService.createNotification(currentUser.getId(), commentOwner.getId(), commentId, NotificationType.DELETED);
+            comment.setBody("[deleted by administrator]");
+            comment.setAuthor(null);
         } else {
             comment.setBody("[deleted by user]");
             comment.setAuthor(null);

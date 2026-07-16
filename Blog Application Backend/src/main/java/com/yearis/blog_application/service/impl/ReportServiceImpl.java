@@ -4,7 +4,7 @@ import com.yearis.blog_application.entity.*;
 import com.yearis.blog_application.enums.NotificationType;
 import com.yearis.blog_application.exception.BadRequestException;
 import com.yearis.blog_application.exception.ResourceNotFoundException;
-import com.yearis.blog_application.payload.request.ReportRequest;
+import com.yearis.blog_application.payload.request.CreateReportRequest;
 import com.yearis.blog_application.repository.*;
 import com.yearis.blog_application.service.NotificationService;
 import com.yearis.blog_application.service.ReportService;
@@ -36,57 +36,77 @@ public class ReportServiceImpl implements ReportService {
 
     @Override
     @Transactional
-    public String fileReport(ReportRequest request) {
-
-        if ((request.getReportedUserId() == null || request.getReportedUserId() <= 0) &&
-            (request.getReportedPostId() == null || request.getReportedPostId() <= 0) &&
-            (request.getReportedCommentId() == null || request.getReportedCommentId() <= 0)) {
-            
-            throw new BadRequestException("Must provide at least one target to report: a User, a Post, or a Comment.");
-        }
-
+    public String reportUser(Long userId, CreateReportRequest request) {
         User reporter = currentUser();
-        Report.ReportBuilder reportBuilder = Report.builder()
+        User reportedUser = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
+
+        Report report = Report.builder()
                 .reporter(reporter)
-                .criteria(request.getCriteria());
+                .reportedUser(reportedUser)
+                .criteria(request.getCriteria())
+                .build();
 
-        if (request.getReportedUserId() != null && request.getReportedUserId() > 0) {
+        Report savedReport = reportRepository.save(report);
+        notifyAdmins(reporter, savedReport);
+        return "User reported successfully. Administrators have been notified.";
+    }
 
-            User reportedUser = userRepository.findById(request.getReportedUserId())
-                    .orElseThrow(() -> new ResourceNotFoundException("User", "id", request.getReportedUserId()));
+    @Override
+    @Transactional
+    public String reportPost(Long postId, CreateReportRequest request) {
+        User reporter = currentUser();
+        Post reportedPost = postRepository.findById(postId)
+                .orElseThrow(() -> new ResourceNotFoundException("Post", "id", postId));
 
-            reportBuilder.reportedUser(reportedUser);
+        Report report = Report.builder()
+                .reporter(reporter)
+                .reportedPost(reportedPost)
+                .criteria(request.getCriteria())
+                .build();
+
+        Report savedReport = reportRepository.save(report);
+        notifyAdmins(reporter, savedReport);
+        return "Post reported successfully. Administrators have been notified.";
+    }
+
+    @Override
+    @Transactional
+    public String reportComment(Long postId, Long commentId, CreateReportRequest request) {
+        User reporter = currentUser();
+
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new ResourceNotFoundException("Post", "id", postId));
+
+        Comment reportedComment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Comment", "id", commentId));
+
+        if (!reportedComment.getPost().getId().equals(postId)) {
+            throw new BadRequestException("Comment doesn't belong to the post");
         }
-        
-        if (request.getReportedPostId() != null && request.getReportedPostId() > 0) {
 
-            Post reportedPost = postRepository.findById(request.getReportedPostId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Post", "id", request.getReportedPostId()));
+        Report report = Report.builder()
+                .reporter(reporter)
+                .reportedPost(post)
+                .reportedComment(reportedComment)
+                .criteria(request.getCriteria())
+                .build();
 
-            reportBuilder.reportedPost(reportedPost);
-        }
-        
-        if (request.getReportedCommentId() != null && request.getReportedCommentId() > 0) {
+        Report savedReport = reportRepository.save(report);
+        notifyAdmins(reporter, savedReport);
+        return "Comment reported successfully. Administrators have been notified.";
+    }
 
-            Comment reportedComment = commentRepository.findById(request.getReportedCommentId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Comment", "id", request.getReportedCommentId()));
-
-            reportBuilder.reportedComment(reportedComment);
-        }
-
-        Report report = reportRepository.save(reportBuilder.build());
-
-        // Notify all admins
+    private void notifyAdmins(User reporter, Report report) {
         List<User> admins = userRepository.findByRoleName("ROLE_ADMIN");
+
         for (User admin : admins) {
             notificationService.createNotification(
-                    reporter.getId(),
-                    admin.getId(),
-                    report.getId(),
-                    NotificationType.REPORT
+                reporter.getId(),
+                admin.getId(),
+                report.getId(),
+                NotificationType.REPORT
             );
         }
-
-        return "Report submitted successfully. Administrators have been notified.";
     }
 }

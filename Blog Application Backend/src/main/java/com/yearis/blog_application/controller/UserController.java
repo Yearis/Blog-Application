@@ -8,10 +8,8 @@ import com.yearis.blog_application.payload.response.CommentResponse;
 import com.yearis.blog_application.payload.response.PostResponse;
 import com.yearis.blog_application.payload.response.UserProfileResponse;
 import com.yearis.blog_application.payload.response.UserUpdateResponse;
-import com.yearis.blog_application.payload.request.ReportRequest;
 import com.yearis.blog_application.service.CommentService;
 import com.yearis.blog_application.service.PostService;
-import com.yearis.blog_application.service.ReportService;
 import com.yearis.blog_application.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -33,7 +31,6 @@ public class UserController {
     private final UserService userService;
     private final PostService postService;
     private final CommentService commentService;
-    private final ReportService reportService;
 
     /// --- CRUD Operations ---
 
@@ -192,15 +189,5 @@ public class UserController {
         List<CommentResponse> comments = commentService.findSavedCommentsByUserId(userId, pageNo, pageSize);
 
         return new ResponseEntity<>(comments, HttpStatus.OK);
-    }
-
-    // to report content (Private)
-    @Operation(summary = "Report a User, Post or Comment", description = "File a report for spam, harassment, hate speech, etc. and notify administrators.")
-    @PostMapping("/report")
-    public ResponseEntity<String> reportContent(@Valid @RequestBody ReportRequest request) {
-
-        String response = reportService.fileReport(request);
-
-        return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
 }

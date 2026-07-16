@@ -49,7 +49,8 @@ public class PostServiceImpl implements PostService {
     // get our current user
     private User currentUser() {
 
-        String usernameOrEmail = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
+        String usernameOrEmail = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication())
+                .getName();
 
         return userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
@@ -82,7 +83,8 @@ public class PostServiceImpl implements PostService {
 
         likeRepository.save(firstLike);
 
-        // we get all the followers that haven't muted the user, only those will receive notifications when user makes
+        // we get all the followers that haven't muted the user, only those will receive
+        // notifications when user makes
         // a new post
         List<User> followers = followRepository.getUnmutedFollowersById(currentUser.getId());
 
@@ -91,8 +93,7 @@ public class PostServiceImpl implements PostService {
                     currentUser.getId(),
                     follower.getId(),
                     newPost.getId(),
-                    NotificationType.POST
-            );
+                    NotificationType.POST);
         }
 
         String contentToEmbed = newPost.getTitle() + " " + newPost.getContent();
@@ -140,7 +141,8 @@ public class PostServiceImpl implements PostService {
     @Transactional
     public PostResponse updatePost(PostUpdateRequest postUpdateRequest, Long id) {
 
-        // here a new DTO has been sent with the updated info, so we just update that in our og post
+        // here a new DTO has been sent with the updated info, so we just update that in
+        // our og post
         // we find the post if it doesn't exist, we throw an error
         Post post = postRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Post", "post Id", id));
@@ -187,7 +189,7 @@ public class PostServiceImpl implements PostService {
         // 1st, we check if the post to be deleted exists or not
         // if it doesn't exist, we throw an error
         Post post = postRepository.findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Post", "post Id", id));
+                .orElseThrow(() -> new ResourceNotFoundException("Post", "post Id", id));
 
         User currentUser = currentUser();
         User owner = post.getAuthor();
@@ -203,7 +205,10 @@ public class PostServiceImpl implements PostService {
 
         if (isAdmin && !isOwner) {
             // send a notification to author
-            notificationService.createNotification(currentUser.getId(), owner.getId(), post.getId(), NotificationType.DELETED);
+            notificationService.createNotification(currentUser.getId(), owner.getId(), post.getId(),
+                    NotificationType.DELETED);
+            post.setContent("[deleted by administrator]");
+            post.setAuthor(null);
         } else {
             post.setContent("[deleted by user]");
             post.setAuthor(null);
@@ -237,7 +242,8 @@ public class PostServiceImpl implements PostService {
     @Transactional(readOnly = true)
     public List<PostResponse> findPostByUserId(Long userId, int pageNo, int pageSize) {
 
-        // in this method we don't check if our current user is same as the userId user as a users posts are public
+        // in this method we don't check if our current user is same as the userId user
+        // as a users posts are public
         // the user doesn't even have to be logged in for this method
 
         // sorting and breaking the posts into pages
@@ -260,7 +266,8 @@ public class PostServiceImpl implements PostService {
         // get current user
         User currentUser = currentUser();
 
-        // here we check if our current user's id is same as what's being passed in the methods
+        // here we check if our current user's id is same as what's being passed in the
+        // methods
         if (!currentUser.getId().equals(userId)) {
 
             throw new UnAuthenticatedException("Unauthorized access");

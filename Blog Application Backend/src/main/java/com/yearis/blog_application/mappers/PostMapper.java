@@ -25,7 +25,9 @@ public interface PostMapper {
             response.setAuthorId(post.getAuthor().getId());
             response.setAuthorName(post.getAuthor().getUsername());
         } else {
-            // This is Reddit Style Handling where a post or comment/reply can exist w/o a user(i.e a deleted user, someone who created post or comment then deleted the account)
+            // This is Reddit Style Handling where a post or comment/reply can exist w/o a
+            // user(i.e a deleted user, someone who created post or comment then deleted the
+            // account)
             response.setAuthorId(null);
 
             // Check content to decide if it was "Post Deleted" or "Account Deleted"

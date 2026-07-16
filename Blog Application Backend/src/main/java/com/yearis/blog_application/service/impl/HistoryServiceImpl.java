@@ -46,6 +46,11 @@ public class HistoryServiceImpl implements HistoryService {
     @Transactional
     public void createHistory(Long postId) {
 
+        org.springframework.security.core.Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getName())) {
+            return; 
+        }
+
         User currentUser = currentUser();
 
         Post post = postRepository.findById(postId)
