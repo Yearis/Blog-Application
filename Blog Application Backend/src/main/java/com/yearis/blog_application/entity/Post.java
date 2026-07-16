@@ -3,13 +3,11 @@ package com.yearis.blog_application.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "posts")
-@SQLRestriction("is_deleted = false")
 @NoArgsConstructor // using lombok to generate a no arg constructor
 @AllArgsConstructor // using lombok to generate all arg constructor
 // @Data // using lombok to generate getter/setter and toString methods (BUT this is dangerous)

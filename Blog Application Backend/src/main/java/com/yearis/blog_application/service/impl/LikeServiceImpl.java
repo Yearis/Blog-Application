@@ -53,6 +53,10 @@ public class LikeServiceImpl implements LikeService {
         Post likedPost = postRepository.findById(postId)
                 .orElseThrow(() -> new ResourceNotFoundException("Post", "post Id", postId));
 
+        if (likedPost.isDeleted()) {
+            throw new BadRequestException("Cannot like a deleted post");
+        }
+
         // then we check if the user has already liked it or not
         Optional<Like> liked = likeRepository.findByUserAndPost(currentUser, likedPost);
 
@@ -69,7 +73,7 @@ public class LikeServiceImpl implements LikeService {
 
             int currentLikes = likedPost.getLikes();
             if (currentLikes % 5 == 0 && currentLikes > likedPost.getLastNotifiedLikeMilestone()) {
-                if (!currentUser.getId().equals(likedPost.getAuthor().getId())) {
+                if (likedPost.getAuthor() != null && !currentUser.getId().equals(likedPost.getAuthor().getId())) {
                     notificationService.createNotification(
                             currentUser.getId(),
                             likedPost.getAuthor().getId(),
@@ -95,28 +99,28 @@ public class LikeServiceImpl implements LikeService {
     @Transactional
     public void toggleLikeComment(Long postId, Long commentId) {
 
-        // now to like a comment 1st current user should be there
+        // 1st our user should be logged in
         User currentUser = currentUser();
 
-        // mandatory check that if the post which contains comment/reply to be liked exists or not
-        Post post = postRepository.findById(postId)
-                .orElseThrow(() -> new ResourceNotFoundException("Post", "post Id", postId));
-
-        // mandatory check that if the comment to be liked exists or not
+        // check if the comment to be liked exists or not
         Comment likedComment = commentRepository.findById(commentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Comment", "comment Id", commentId));
 
-        // we check if our comment exists in the post or not
-        if (!likedComment.getPost().getId().equals(post.getId())) {
+        if (likedComment.isDeleted()) {
+            throw new BadRequestException("Cannot like a deleted comment");
+        }
+
+        // check if parent comment belongs to same post
+        if (!likedComment.getPost().getId().equals(postId)) {
 
             throw new BadRequestException("Comment doesn't belong to the post");
         }
 
-        // now we check if the comment has been already liked by the user or not
+        // check if user has already liked this comment or not
         Optional<Like> liked = likeRepository.findByUserAndComment(currentUser, likedComment);
 
         if (liked.isEmpty()) {
-            // it's not liked so we like it
+
             Like like = new Like();
             like.setUser(currentUser);
             like.setComment(likedComment);
@@ -128,7 +132,7 @@ public class LikeServiceImpl implements LikeService {
 
             int currentLikes = likedComment.getLikes();
             if (currentLikes % 5 == 0 && currentLikes > likedComment.getLastNotifiedLikeMilestone()) {
-                if (!currentUser.getId().equals(likedComment.getAuthor().getId())) {
+                if (likedComment.getAuthor() != null && !currentUser.getId().equals(likedComment.getAuthor().getId())) {
                     notificationService.createNotification(
                             currentUser.getId(),
                             likedComment.getAuthor().getId(),

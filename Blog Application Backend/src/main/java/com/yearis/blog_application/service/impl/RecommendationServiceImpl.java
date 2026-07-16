@@ -253,7 +253,7 @@ public class RecommendationServiceImpl implements RecommendationService {
                     .toList();
         }
 
-        List<Post> rankedPosts = postRepository.getRecommendationsByIds(candidateIds);
+        List<Post> rankedPosts = postRepository.getRecommendationsByIds(candidateIds, currentUser.getId());
 
         // paginate the posts
         int start = pageNo * pageSize;

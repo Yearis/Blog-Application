@@ -112,9 +112,9 @@ CREATE TABLE IF NOT EXISTS likes (
 CREATE TABLE IF NOT EXISTS saves (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     created_date DATETIME(6),
-    user_id BIGINT UNIQUE NOT NULL,
-    post_id BIGINT UNIQUE,
-    comment_id BIGINT UNIQUE,
+    user_id BIGINT NOT NULL,
+    post_id BIGINT,
+    comment_id BIGINT,
 
     FOREIGN KEY (user_id)
     REFERENCES users(id),

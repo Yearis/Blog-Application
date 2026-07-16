@@ -17,6 +17,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @Query("""
         SELECT p FROM Post p
         LEFT JOIN Follow f ON f.following = p.author
+        WHERE p.isDeleted = false
         GROUP BY p
         ORDER BY (p.likes + COUNT(f)) DESC, p.createdDate DESC
     """)
@@ -27,6 +28,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
         LEFT JOIN Follow f ON f.following = p.author
         WHERE p.author.id IN
             (SELECT fol.following.id FROM Follow fol WHERE fol.follower.id = :userId AND fol.isMuted = false)
+        AND p.isDeleted = false
         GROUP BY p
         ORDER BY (p.likes + COUNT(f)) DESC, p.createdDate DESC
     """)
@@ -35,22 +37,27 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @Query("""
         SELECT p.id FROM Post p
         WHERE p.author.id IN (
-                SELECT f.following.id\s
-                FROM Follow f\s
+                SELECT f.following.id 
+                FROM Follow f 
                 WHERE f.follower.id = :userId
-                AND f.isMuted = false\s
-            )       \s
-   \s""")
+                AND f.isMuted = false 
+            )       
+        AND p.isDeleted = false
+    """)
     List<Long> findPostIdsByFollowedCreators(Long userId);
 
     @Query("""
         SELECT p FROM Post p
         LEFT JOIN Follow f ON f.following = p.author
         WHERE p.id IN :postIds
+        AND p.isDeleted = false
+        AND (p.author.id IS NULL OR p.author.id NOT IN (
+            SELECT fol.following.id FROM Follow fol WHERE fol.follower.id = :userId AND fol.isMuted = true
+        ))
         GROUP BY p
         ORDER BY (p.likes + COUNT(f)) DESC, p.createdDate DESC
     """)
-    List<Post> getRecommendationsByIds(List<Long> postIds);
+    List<Post> getRecommendationsByIds(@Param("postIds") List<Long> postIds, @Param("userId") Long userId);
 
     Page<Post> findByTitleContaining(String title, Pageable pageable);
 
