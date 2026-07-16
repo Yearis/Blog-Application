@@ -17,3 +17,16 @@ How it works:
   3. Send a system notification of type `WARNING`/`STRIKE` to the user to inform them of the violation (harassment, spam, hate speech) and their current strike count.
 - Unban/Reset strikes:
   If an admin decides to unban the user manually, their `strikes` count can be reset back to 0.
+
+2. UNVERIFIED ACCOUNT AUTOMATIC CLEANUP SCHEDULER
+===================================================
+Description:
+A scheduled task to automatically clean up database pollution caused by users entering incorrect emails or abandoning their registration before verification.
+
+How it works:
+- Scheduled Cron Job:
+  Create a component annotated with Spring's `@Scheduled(cron = "0 0 0 * * ?")` (running daily at midnight).
+- Operation Details:
+  1. Retrieve all user accounts where `isEmailVerified = false` and whose `joinedDate` is older than 24 hours.
+  2. Delete these unverified user records from the database.
+  3. This frees up locked usernames and emails so users can re-register if they originally typed their email address with a typo.

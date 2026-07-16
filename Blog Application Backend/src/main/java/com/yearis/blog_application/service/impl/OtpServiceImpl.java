@@ -12,6 +12,7 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import lombok.extern.slf4j.Slf4j;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.concurrent.ConcurrentHashMap;
@@ -19,6 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@Slf4j
 public class OtpServiceImpl implements OtpService {
 
     private static final SecureRandom secureRandom = new SecureRandom();
@@ -39,6 +41,7 @@ public class OtpServiceImpl implements OtpService {
         LocalDateTime expiryTime = LocalDateTime.now().plusMinutes(5);
 
         cache.put(email, new OtpDetails(otp, expiryTime));
+        log.info("Generated OTP for email {}: {}", email, otp);
 
         // send mail
         SimpleMailMessage mailMessage = new SimpleMailMessage();
@@ -70,8 +73,7 @@ public class OtpServiceImpl implements OtpService {
         OtpDetails details = cache.get(request.getEmail());
 
         if (details == null) {
-
-            throw new BadRequestException("");
+            throw new BadRequestException("No OTP requested or OTP session expired for this email");
         }
 
         // first we need to check if otp is correct or not
@@ -79,17 +81,15 @@ public class OtpServiceImpl implements OtpService {
 
             // now we check the expiry time
             if (request.getVerificationTime().isAfter(details.expiryTime())) {
-
-                throw new BadRequestException("");
+                cache.remove(request.getEmail());
+                throw new BadRequestException("OTP has expired");
             }
 
             cache.remove(request.getEmail());
-
             return true;
         }
 
-        cache.remove(request.getEmail());
-
+        // Do not remove the OTP immediately on incorrect attempt to allow retries
         return false;
     }
 }

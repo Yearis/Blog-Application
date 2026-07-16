@@ -38,7 +38,9 @@ public class ReportServiceImpl implements ReportService {
     @Transactional
     public String fileReport(ReportRequest request) {
 
-        if (request.getReportedUserId() == null && request.getReportedPostId() == null && request.getReportedCommentId() == null) {
+        if ((request.getReportedUserId() == null || request.getReportedUserId() <= 0) &&
+            (request.getReportedPostId() == null || request.getReportedPostId() <= 0) &&
+            (request.getReportedCommentId() == null || request.getReportedCommentId() <= 0)) {
             
             throw new BadRequestException("Must provide at least one target to report: a User, a Post, or a Comment.");
         }
@@ -48,7 +50,7 @@ public class ReportServiceImpl implements ReportService {
                 .reporter(reporter)
                 .criteria(request.getCriteria());
 
-        if (request.getReportedUserId() != null) {
+        if (request.getReportedUserId() != null && request.getReportedUserId() > 0) {
 
             User reportedUser = userRepository.findById(request.getReportedUserId())
                     .orElseThrow(() -> new ResourceNotFoundException("User", "id", request.getReportedUserId()));
@@ -56,7 +58,7 @@ public class ReportServiceImpl implements ReportService {
             reportBuilder.reportedUser(reportedUser);
         }
         
-        if (request.getReportedPostId() != null) {
+        if (request.getReportedPostId() != null && request.getReportedPostId() > 0) {
 
             Post reportedPost = postRepository.findById(request.getReportedPostId())
                     .orElseThrow(() -> new ResourceNotFoundException("Post", "id", request.getReportedPostId()));
@@ -64,7 +66,7 @@ public class ReportServiceImpl implements ReportService {
             reportBuilder.reportedPost(reportedPost);
         }
         
-        if (request.getReportedCommentId() != null) {
+        if (request.getReportedCommentId() != null && request.getReportedCommentId() > 0) {
 
             Comment reportedComment = commentRepository.findById(request.getReportedCommentId())
                     .orElseThrow(() -> new ResourceNotFoundException("Comment", "id", request.getReportedCommentId()));

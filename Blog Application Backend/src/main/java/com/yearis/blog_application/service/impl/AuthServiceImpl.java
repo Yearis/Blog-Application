@@ -88,6 +88,19 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
+    public void resendOtp(ResendOtpRequest request) {
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + request.getEmail()));
+
+        if (user.isEmailVerified()) {
+            throw new BadRequestException("Email is already verified");
+        }
+
+        otpService.sendOtp(request.getEmail());
+    }
+
+    @Override
+    @Transactional
     public void requestForgotPasswordOtp(ForgotPasswordRequest request) {
 
         User user = userRepository.findByUsernameOrEmail(request.getEmail(), request.getEmail())

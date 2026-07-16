@@ -3,6 +3,7 @@ package com.yearis.blog_application.controller;
 import com.yearis.blog_application.payload.request.ForgotPasswordRequest;
 import com.yearis.blog_application.payload.request.ResetPasswordRequest;
 import com.yearis.blog_application.payload.request.VerificationRequest;
+import com.yearis.blog_application.payload.request.ResendOtpRequest;
 import com.yearis.blog_application.payload.request.LoginRequest;
 import com.yearis.blog_application.payload.request.RegisterRequest;
 import com.yearis.blog_application.payload.response.JwtAuthResponse;
@@ -49,6 +50,16 @@ public class AuthController {
         String response = authService.verifyUser(verificationRequest);
 
         return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    // resend verification OTP
+    @Operation(summary = "Resend verification OTP", description = "Resend a new verification OTP to the user's email address")
+    @PostMapping("/register/resend-otp")
+    public ResponseEntity<String> resendVerificationOtp(@Valid @RequestBody ResendOtpRequest request) {
+
+        authService.resendOtp(request);
+
+        return new ResponseEntity<>("Verification OTP has been resent to your email address.", HttpStatus.OK);
     }
 
     /// Forgot Password
