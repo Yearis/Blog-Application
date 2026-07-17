@@ -41,6 +41,15 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public String register(RegisterRequest request) {
 
+        String username = request.getUsername();
+        if (username != null && (
+                username.equalsIgnoreCase("deleted_user") ||
+                username.equalsIgnoreCase("[deleted]") ||
+                username.equalsIgnoreCase("[deleted_user]") ||
+                username.equalsIgnoreCase("[banned_user]"))) {
+            throw new BadRequestException("Username contains a restricted term.");
+        }
+
         // first we check if the username or password is already used or not
         if (userRepository.existsByEmail(request.getEmail()) ||
                 userRepository.existsByUsername(request.getUsername())) {

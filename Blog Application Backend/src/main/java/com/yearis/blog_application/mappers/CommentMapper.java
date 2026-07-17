@@ -7,8 +7,9 @@ import org.mapstruct.AfterMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
+import org.mapstruct.ReportingPolicy;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface CommentMapper {
 
     @Mapping(source = "post.id", target = "postId")
@@ -21,20 +22,29 @@ public interface CommentMapper {
 
     @AfterMapping
     default void handleAuthorDetails(Comment comment, @MappingTarget CommentResponse response) {
-
-        // handling author info
         if (comment.getAuthor() != null) {
+            
             response.setAuthorId(comment.getAuthor().getId());
-            response.setAuthorName(comment.getAuthor().getUsername());
-        } else {
-
-            response.setAuthorId(null);
-
-            // Check body to decide label
-            if ("[deleted by user]".equals(comment.getBody()) || "[removed by admin]".equals(comment.getBody())) {
-                response.setAuthorName("[removed]"); // User deleted the comment
+            
+            if (comment.getAuthor().isDeleted()) {
+                response.setAuthorName("[deleted_user]");
+            } else if (comment.getAuthor().isBanned()) {
+                response.setAuthorName("[banned_user]");
             } else {
-                response.setAuthorName("[deleted]"); // User deleted their account
+                response.setAuthorName(comment.getAuthor().getUsername());
+            }
+
+            if (comment.isDeleted()) {
+                response.setBody("Sorry, this comment was deleted by admin.");
+            }
+        } else {
+            
+            response.setAuthorId(null);
+            
+            if ("[deleted by user]".equals(comment.getBody())) {
+                response.setAuthorName("[deleted]");
+            } else {
+                response.setAuthorName("[deleted_user]");
             }
         }
     }

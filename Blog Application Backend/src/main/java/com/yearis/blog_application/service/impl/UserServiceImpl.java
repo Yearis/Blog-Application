@@ -67,6 +67,14 @@ public class UserServiceImpl implements UserService {
                 throw new BadRequestException("Username cannot be empty");
             }
 
+            String newUsername = userUpdateRequest.getUsername();
+            if (newUsername.equalsIgnoreCase("deleted_user") ||
+                    newUsername.equalsIgnoreCase("[deleted]") ||
+                    newUsername.equalsIgnoreCase("[deleted_user]") ||
+                    newUsername.equalsIgnoreCase("[banned_user]")) {
+                throw new BadRequestException("Username contains a restricted term.");
+            }
+
             // new username shouldn't be his current username
             if (currentUser.getUsername().equals(userUpdateRequest.getUsername())) {
 

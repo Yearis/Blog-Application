@@ -89,9 +89,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
         } catch (Exception ex) {
-            // If the token is invalid or expired, we just proceed anonymously.
-            // Spring Security's SecurityConfig will handle blocking unauthorized access to private routes.
-            filterChain.doFilter(request, response);
+            exceptionResolver.resolveException(request, response, null, ex);
             return;
         }
 

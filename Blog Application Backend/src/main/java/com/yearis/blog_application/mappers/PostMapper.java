@@ -7,8 +7,9 @@ import org.mapstruct.AfterMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
+import org.mapstruct.ReportingPolicy;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface PostMapper {
 
     // Entity -> Response
@@ -23,18 +24,23 @@ public interface PostMapper {
     default void handleAuthorDetails(Post post, @MappingTarget PostResponse response) {
         if (post.getAuthor() != null) {
             response.setAuthorId(post.getAuthor().getId());
-            response.setAuthorName(post.getAuthor().getUsername());
-        } else {
-            // This is Reddit Style Handling where a post or comment/reply can exist w/o a
-            // user(i.e a deleted user, someone who created post or comment then deleted the
-            // account)
-            response.setAuthorId(null);
-
-            // Check content to decide if it was "Post Deleted" or "Account Deleted"
-            if ("[deleted by user]".equals(post.getContent()) || "[removed by admin]".equals(post.getContent())) {
-                response.setAuthorName("[removed]"); // User deleted the post
+            if (post.getAuthor().isDeleted()) {
+                response.setAuthorName("[deleted_user]");
+            } else if (post.getAuthor().isBanned()) {
+                response.setAuthorName("[banned_user]");
             } else {
-                response.setAuthorName("[deleted]"); // User deleted their account
+                response.setAuthorName(post.getAuthor().getUsername());
+            }
+
+            if (post.isDeleted()) {
+                response.setContent("Sorry, this post was deleted by admin.");
+            }
+        } else {
+            response.setAuthorId(null);
+            if ("[deleted by user]".equals(post.getContent())) {
+                response.setAuthorName("[deleted]");
+            } else {
+                response.setAuthorName("[deleted_user]");
             }
         }
     }

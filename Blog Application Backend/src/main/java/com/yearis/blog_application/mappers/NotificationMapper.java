@@ -1,15 +1,14 @@
 package com.yearis.blog_application.mappers;
 
 import com.yearis.blog_application.entity.Notification;
-import com.yearis.blog_application.entity.Post;
-import com.yearis.blog_application.entity.Comment;
 import com.yearis.blog_application.payload.response.NotificationResponse;
 import com.yearis.blog_application.repository.PostRepository;
 import com.yearis.blog_application.repository.CommentRepository;
 import org.mapstruct.*;
+import org.mapstruct.ReportingPolicy;
 import org.springframework.beans.factory.annotation.Autowired;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public abstract class NotificationMapper {
 
     protected PostRepository postRepository;
@@ -54,13 +53,13 @@ public abstract class NotificationMapper {
 
     private String getPostTitle(Long postId) {
         return postRepository.findById(postId)
-                .map(Post::getTitle)
+                .map(post -> post.getTitle())
                 .orElse("[deleted post]");
     }
 
     private String getCommentBody(Long commentId) {
         return commentRepository.findById(commentId)
-                .map(Comment::getBody)
+                .map(comment -> comment.getBody())
                 .orElse("[deleted comment]");
     }
 }

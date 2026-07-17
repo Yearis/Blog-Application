@@ -205,10 +205,10 @@ public class PostServiceImpl implements PostService {
 
         if (isAdmin && !isOwner) {
             // send a notification to author
-            notificationService.createNotification(currentUser.getId(), owner.getId(), post.getId(),
-                    NotificationType.DELETED);
-            post.setContent("[deleted by administrator]");
-            post.setAuthor(null);
+            if (owner != null) {
+                notificationService.createNotification(currentUser.getId(), owner.getId(), post.getId(),
+                        NotificationType.DELETED);
+            }
         } else {
             post.setContent("[deleted by user]");
             post.setAuthor(null);

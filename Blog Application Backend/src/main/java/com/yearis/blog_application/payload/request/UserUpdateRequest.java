@@ -1,6 +1,5 @@
 package com.yearis.blog_application.payload.request;
 
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
