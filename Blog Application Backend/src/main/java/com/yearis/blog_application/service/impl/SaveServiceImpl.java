@@ -47,6 +47,10 @@ public class SaveServiceImpl implements SaveService {
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new ResourceNotFoundException("Post", "post Id", postId));
 
+        if (post.isDeleted()) {
+            throw new BadRequestException("Cannot save a deleted post");
+        }
+
         // we check if user has already saved the post or not
         Optional<Save> savedPost = saveRepository.findByUserAndPost(currentUser, post);
 
@@ -74,6 +78,10 @@ public class SaveServiceImpl implements SaveService {
 
         Comment comment = commentRepository.findById(commentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Comment", "comment Id", commentId));
+
+        if (comment.isDeleted()) {
+            throw new BadRequestException("Cannot save a deleted comment");
+        }
 
         if (!comment.getPost().getId().equals(post.getId())) {
 
