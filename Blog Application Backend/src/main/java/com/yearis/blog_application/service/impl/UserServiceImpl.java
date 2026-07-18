@@ -130,6 +130,10 @@ public class UserServiceImpl implements UserService {
             throw new InvalidOtpException("Invalid or expired OTP");
         }
 
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new BadRequestException("Email already in use. Try another email");
+        }
+
         User currentUser = currentUser();
 
         currentUser.setEmail(request.getEmail());

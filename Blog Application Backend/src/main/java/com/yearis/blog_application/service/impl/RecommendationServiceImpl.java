@@ -78,8 +78,7 @@ public class RecommendationServiceImpl implements RecommendationService {
 
             log.info("Qdrant collection 'posts' created successfully.");
 
-            // syncing the existing posts from the DB
-            existingPostSync();
+            CompletableFuture.runAsync(this::existingPostSync);
         }
     }
 
