@@ -9,7 +9,6 @@
 !**/src/main/**/target/
 !**/src/test/**/target/
 /Blog Application Backend/.env
-/Blog Application Backend/src/test/
 
 ### STS ###
 /Blog Application Backend/.apt_generated
