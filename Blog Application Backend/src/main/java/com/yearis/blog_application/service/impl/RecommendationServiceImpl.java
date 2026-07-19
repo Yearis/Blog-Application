@@ -16,6 +16,7 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
@@ -329,9 +330,12 @@ public class RecommendationServiceImpl implements RecommendationService {
     @Override
     @Transactional(readOnly = true)
     public List<PostResponse> getRecommendationFeed(int pageNo, int pageSize) {
-
+        SecurityContext context = SecurityContextHolder.getContext();
         try {
-            return CompletableFuture.supplyAsync(() -> generateHybridRecommendations(pageNo, pageSize))
+            return CompletableFuture.supplyAsync(() -> {
+                SecurityContextHolder.setContext(context);
+                return generateHybridRecommendations(pageNo, pageSize);
+            })
                     .orTimeout(1500, TimeUnit.MILLISECONDS)
                     .join();
         } catch (Exception e) {

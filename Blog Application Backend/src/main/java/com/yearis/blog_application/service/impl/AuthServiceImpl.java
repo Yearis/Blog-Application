@@ -3,6 +3,7 @@ package com.yearis.blog_application.service.impl;
 import com.yearis.blog_application.entity.Role;
 import com.yearis.blog_application.entity.User;
 import com.yearis.blog_application.exception.BadRequestException;
+import com.yearis.blog_application.exception.InvalidOtpException;
 import com.yearis.blog_application.exception.ResourceConflictException;
 import com.yearis.blog_application.mappers.UserMapper;
 import com.yearis.blog_application.payload.request.*;
@@ -82,7 +83,7 @@ public class AuthServiceImpl implements AuthService {
         boolean verified = otpService.verifyOtp(request);
 
         if (!verified) {
-            throw new com.yearis.blog_application.exception.InvalidOtpException("Invalid or expired OTP");
+            throw new InvalidOtpException("Invalid or expired OTP");
         }
 
         User newUser = userRepository.findByUsernameOrEmail(request.getEmail(), request.getEmail())
@@ -174,8 +175,8 @@ public class AuthServiceImpl implements AuthService {
     public String logout() {
 
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal principal) {
-            User user = userRepository.findById(principal.user().getId())
+        if (authentication != null && authentication.getPrincipal() instanceof UserPrincipal(User user1)) {
+            User user = userRepository.findById(user1.getId())
                     .orElseThrow(() -> new UsernameNotFoundException("User not found"));
             user.setPasswordVersion(user.getPasswordVersion() + 1);
             userRepository.save(user);
