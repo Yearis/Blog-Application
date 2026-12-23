@@ -1,23 +1,23 @@
 # Ignore the reset-db.sql file inside resources
-/Blog Application Backend/src/main/resources/reset-db.sql
+/backend/src/main/resources/reset-db.sql
 /code_review_report.md
 
 # Backend ignores (adjusted paths)
-/Blog Application Backend/HELP.md
-/Blog Application Backend/target/
-/Blog Application Backend/.mvn/wrapper/maven-wrapper.jar
+/backend/HELP.md
+/backend/target/
+/backend/.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
-/Blog Application Backend/.env
+/backend/.env
 
 ### STS ###
-/Blog Application Backend/.apt_generated
-/Blog Application Backend/.classpath
-/Blog Application Backend/.factorypath
-/Blog Application Backend/.project
-/Blog Application Backend/.settings
-/Blog Application Backend/.springBeans
-/Blog Application Backend/.sts4-cache
+/backend/.apt_generated
+/backend/.classpath
+/backend/.factorypath
+/backend/.project
+/backend/.settings
+/backend/.springBeans
+/backend/.sts4-cache
 
 ### IntelliJ IDEA ###
 .idea/
@@ -26,12 +26,12 @@
 *.ipr
 
 ### NetBeans ###
-/Blog Application Backend/nbproject/private/
-/Blog Application Backend/nbbuild/
-/Blog Application Backend/dist/
-/Blog Application Backend/nbdist/
-/Blog Application Backend/.nb-gradle/
-/Blog Application Backend/build/
+/backend/nbproject/private/
+/backend/nbbuild/
+/backend/dist/
+/backend/nbdist/
+/backend/.nb-gradle/
+/backend/build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
