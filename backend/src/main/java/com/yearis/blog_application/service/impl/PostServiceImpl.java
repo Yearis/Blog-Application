@@ -5,9 +5,11 @@ import com.yearis.blog_application.entity.Post;
 import com.yearis.blog_application.entity.Save;
 import com.yearis.blog_application.entity.User;
 import com.yearis.blog_application.enums.NotificationType;
+import com.yearis.blog_application.event.PostCreatedEvent;
 import com.yearis.blog_application.exception.BadRequestException;
 import com.yearis.blog_application.exception.ResourceNotFoundException;
 import com.yearis.blog_application.exception.UnAuthenticatedException;
+import com.yearis.blog_application.exception.UnauthorizedAccessException;
 import com.yearis.blog_application.mappers.PostMapper;
 import com.yearis.blog_application.payload.request.PostRequest;
 import com.yearis.blog_application.payload.request.PostUpdateRequest;
@@ -18,6 +20,8 @@ import com.yearis.blog_application.service.NotificationService;
 import com.yearis.blog_application.service.PostService;
 import com.yearis.blog_application.service.RecommendationService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,7 +32,6 @@ import org.springframework.stereotype.Service;
 
 import org.springframework.data.domain.Pageable;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
@@ -40,7 +43,7 @@ public class PostServiceImpl implements PostService {
     private final UserRepository userRepository;
     private final LikeRepository likeRepository;
     private final PostMapper postMapper;
-    private final FollowRepository followRepository;
+    private final ApplicationEventPublisher eventPublisher;
     private final NotificationService notificationService;
     private final RecommendationService recommendationService;
     private final SaveRepository saveRepository;
@@ -49,8 +52,12 @@ public class PostServiceImpl implements PostService {
     // get our current user
     private User currentUser() {
 
-        String usernameOrEmail = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication())
-                .getName();
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new UnAuthenticatedException("User is not authenticated");
+        }
+
+        String usernameOrEmail = authentication.getName();
 
         return userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
@@ -83,21 +90,8 @@ public class PostServiceImpl implements PostService {
 
         likeRepository.save(firstLike);
 
-        // we get all the followers that haven't muted the user, only those will receive
-        // notifications when user makes
-        // a new post
-        List<User> followers = followRepository.getUnmutedFollowersById(currentUser.getId());
-
-        for (User follower : followers) {
-            notificationService.createNotification(
-                    currentUser.getId(),
-                    follower.getId(),
-                    newPost.getId(),
-                    NotificationType.POST);
-        }
-
         String contentToEmbed = newPost.getTitle() + " " + newPost.getContent();
-        recommendationService.savePostVector(newPost.getId(), contentToEmbed);
+        eventPublisher.publishEvent(new PostCreatedEvent(newPost.getId(), currentUser.getId(), contentToEmbed));
 
         return postMapper.mapToResponse(newPost);
     }
@@ -154,7 +148,7 @@ public class PostServiceImpl implements PostService {
 
         if (!currentUser.equals(owner)) {
 
-            throw new UnAuthenticatedException("Unauthorized Access!");
+            throw new UnauthorizedAccessException("Unauthorized Access!");
         }
 
         if (postUpdateRequest.getContent() != null) {
@@ -200,7 +194,7 @@ public class PostServiceImpl implements PostService {
         // as an admin should be allowed to delete inappropriate posts
         if (!isOwner && !isAdmin) {
 
-            throw new UnAuthenticatedException("Unauthorized Access!");
+            throw new UnauthorizedAccessException("Unauthorized Access!");
         }
 
         if (isAdmin && !isOwner) {
@@ -270,7 +264,7 @@ public class PostServiceImpl implements PostService {
         // methods
         if (!currentUser.getId().equals(userId)) {
 
-            throw new UnAuthenticatedException("Unauthorized access");
+            throw new UnauthorizedAccessException("Unauthorized access");
         }
 
         // sorting and breaking the posts into pages
@@ -293,7 +287,7 @@ public class PostServiceImpl implements PostService {
 
         if (!currentUser.getId().equals(userId)) {
 
-            throw new UnAuthenticatedException("Unauthorized access");
+            throw new UnauthorizedAccessException("Unauthorized access");
         }
 
         Sort sort = Sort.by("createdAt").descending();
