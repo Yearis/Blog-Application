@@ -1,4 +1,5 @@
 import PostCard from "@/src/components/PostCard";
+import CommentSection from "@/src/components/CommentSection";
 
 export default async function PostPage({ params }) {
     const { id } = await params;
@@ -34,13 +35,10 @@ Try clicking the upvote/downvote arrows, Share button, or flipping mockCurrentUs
                 isFullView={true}
             />
 
-            {/* Comments section placeholder */}
-            <div
-                id="comments"
-                className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground"
-            >
-                Comments section goes here next.
-            </div>
+            <CommentSection
+                postId={mockPost.id}
+                currentUser={mockCurrentUser}
+            />
         </section>
     );
 }

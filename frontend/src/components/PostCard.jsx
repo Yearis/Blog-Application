@@ -11,8 +11,10 @@ import {
     Trash2,
     Flag,
     Check,
+    Bookmark,
 } from "lucide-react";
 import { formatRelativeTime } from "@/src/lib/formatDate";
+import { Button } from "@/components/ui/button";
 
 export default function PostCard({
     post,
@@ -21,6 +23,7 @@ export default function PostCard({
 }) {
     //  local state until backend APIs are wired up
     const [vote, setVote] = useState(null); // "up" | "down" | null
+    const [saved, setSaved] = useState(false);
     const [copied, setCopied] = useState(false);
 
     const isOwner = currentUser?.id === post.authorId;
@@ -34,6 +37,10 @@ export default function PostCard({
 
     function handleDownvote() {
         setVote((prev) => (prev === "down" ? null : "down"));
+    }
+
+    function handleSave() {
+        setSaved((prev) => !prev);
     }
 
     async function handleShare() {
@@ -68,32 +75,37 @@ export default function PostCard({
                 <div className="flex items-center gap-1">
                     {isOwner ? (
                         <>
-                            <button
+                            <Button
                                 type="button"
+                                variant="ghost"
+                                size="xs"
                                 aria-label="Edit post"
-                                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs hover:bg-accent hover:text-accent-foreground"
                             >
                                 <Pencil className="h-3.5 w-3.5" />
                                 Edit
-                            </button>
-                            <button
+                            </Button>
+
+                            <Button
                                 type="button"
+                                variant="ghost"
+                                size="xs"
                                 aria-label="Delete post"
-                                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-destructive hover:bg-destructive/10"
+                                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                             >
                                 <Trash2 className="h-3.5 w-3.5" />
                                 Delete
-                            </button>
+                            </Button>
                         </>
                     ) : (
-                        <button
+                        <Button
                             type="button"
+                            variant="ghost"
+                            size="xs"
                             aria-label="Report post"
-                            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs hover:bg-accent hover:text-accent-foreground"
                         >
                             <Flag className="h-3.5 w-3.5" />
                             Report
-                        </button>
+                        </Button>
                     )}
                 </div>
             </div>
@@ -134,14 +146,16 @@ export default function PostCard({
             {/* vote Buttons */}
             <div className="flex flex-wrap items-center gap-2">
                 <div className="inline-flex items-center rounded-full border border-border bg-secondary/50">
-                    <button
+                    <Button
                         type="button"
+                        variant="ghost"
+                        size="sm"
                         onClick={handleUpvote}
                         aria-label="Upvote"
                         aria-pressed={vote === "up"}
-                        className={`inline-flex items-center gap-1 rounded-l-full px-3 py-1.5 text-sm font-medium transition-colors hover:bg-accent ${
+                        className={`rounded-l-full rounded-r-none px-3 ${
                             vote === "up"
-                                ? "text-orange-600"
+                                ? "text-orange-600 hover:text-orange-600"
                                 : "text-foreground"
                         }`}
                     >
@@ -150,18 +164,20 @@ export default function PostCard({
                             fill={vote === "up" ? "currentColor" : "none"}
                         />
                         <span>{displayedLikes}</span>
-                    </button>
+                    </Button>
 
                     <span className="h-4 w-px bg-border" />
 
-                    <button
+                    <Button
                         type="button"
+                        variant="ghost"
+                        size="sm"
                         onClick={handleDownvote}
                         aria-label="Downvote"
                         aria-pressed={vote === "down"}
-                        className={`inline-flex items-center rounded-r-full px-2.5 py-1.5 transition-colors hover:bg-accent ${
+                        className={`rounded-r-full rounded-l-none px-2.5 ${
                             vote === "down"
-                                ? "text-blue-600"
+                                ? "text-blue-600 hover:text-blue-600"
                                 : "text-foreground"
                         }`}
                     >
@@ -169,23 +185,44 @@ export default function PostCard({
                             className="h-5 w-5"
                             fill={vote === "down" ? "currentColor" : "none"}
                         />
-                    </button>
+                    </Button>
                 </div>
 
                 {/* Comments button */}
                 <Link
                     href={`/post/${post.id}#comments`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/50 px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+                    className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border bg-secondary/50 px-3 text-[0.8rem] font-medium text-foreground transition-colors hover:bg-muted"
                 >
                     <MessageSquare className="h-4 w-4" />
                     <span>{post.commentsCount ?? 0}</span>
                 </Link>
 
-                {/* Share button */}
-                <button
+                {/* Save button */}
+                <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleSave}
+                    aria-label={saved ? "Unsave post" : "Save post"}
+                    aria-pressed={saved}
+                    className={`rounded-full px-3 ${
+                        saved ? "text-primary" : "text-foreground"
+                    }`}
+                >
+                    <Bookmark
+                        className="h-4 w-4"
+                        fill={saved ? "currentColor" : "none"}
+                    />
+                    <span>{saved ? "Saved" : "Save"}</span>
+                </Button>
+
+                {/* Share button */}
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={handleShare}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/50 px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+                    className="rounded-full px-3"
                 >
                     {copied ? (
                         <>
@@ -198,7 +235,7 @@ export default function PostCard({
                             <span>Share</span>
                         </>
                     )}
-                </button>
+                </Button>
             </div>
         </article>
     );
