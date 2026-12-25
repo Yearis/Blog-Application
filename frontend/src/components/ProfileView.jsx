@@ -14,6 +14,10 @@ import {
     Calendar,
     FileText,
     MessageSquare,
+    UserPlus,
+    UserCheck,
+    Bell,
+    BellOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PostCard from "@/src/components/PostCard";
@@ -32,6 +36,10 @@ export default function ProfileView({
 }) {
     const [activeTab, setActiveTab] = useState("posts"); // "posts" | "comments" | "about"
     const [copied, setCopied] = useState(false);
+    const [isFollowing, setIsFollowing] = useState(
+        Boolean(profile?.isFollowing),
+    );
+    const [isMuted, setIsMuted] = useState(Boolean(profile?.isMuted));
 
     if (!profile || profile.isDeleted) {
         return (
@@ -56,6 +64,26 @@ export default function ProfileView({
     }
 
     const isOwner = currentUser?.id === profile.id;
+
+    const displayedFollowers =
+        profile.followersCount +
+        (isFollowing === Boolean(profile.isFollowing)
+            ? 0
+            : isFollowing
+              ? 1
+              : -1);
+
+    function handleToggleFollow() {
+        setIsFollowing((prev) => {
+            const next = !prev;
+            if (!next) setIsMuted(false);
+            return next;
+        });
+    }
+
+    function handleToggleMute() {
+        setIsMuted((prev) => !prev);
+    }
 
     const mostLikedPost =
         posts.length > 0
@@ -120,7 +148,7 @@ export default function ProfileView({
                                 </div>
                                 <div>
                                     <span className="font-semibold text-foreground">
-                                        {profile.followersCount}
+                                        {displayedFollowers}
                                     </span>{" "}
                                     <span className="text-muted-foreground">
                                         Followers
@@ -138,9 +166,9 @@ export default function ProfileView({
                         </div>
                     </div>
 
-                    {/* Far right owner actions: Pencil + Share */}
-                    {isOwner && (
-                        <div className="flex shrink-0 items-center gap-1.5">
+                    {/* Far right actions: owner (Pencil + Share) or visitor (Follow/Following + Mute + Share) */}
+                    <div className="flex shrink-0 items-center gap-1.5">
+                        {isOwner ? (
                             <Link
                                 href="/profile/edit"
                                 aria-label="Edit profile"
@@ -148,28 +176,87 @@ export default function ProfileView({
                             >
                                 <Pencil className="h-4 w-4" />
                             </Link>
+                        ) : (
+                            <>
+                                <Button
+                                    type="button"
+                                    variant={isFollowing ? "outline" : "default"}
+                                    size="sm"
+                                    onClick={handleToggleFollow}
+                                    aria-pressed={isFollowing}
+                                    className={`rounded-full px-3 ${
+                                        isFollowing
+                                            ? "border-border bg-secondary text-foreground hover:bg-secondary/80"
+                                            : ""
+                                    }`}
+                                >
+                                    {isFollowing ? (
+                                        <>
+                                            <UserCheck className="h-4 w-4" />
+                                            <span>Following</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <UserPlus className="h-4 w-4" />
+                                            <span>Follow</span>
+                                        </>
+                                    )}
+                                </Button>
 
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={handleShare}
-                                className="rounded-full px-3"
-                            >
-                                {copied ? (
-                                    <>
-                                        <Check className="h-4 w-4" />
-                                        <span>Copied</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Share2 className="h-4 w-4" />
-                                        <span>Share</span>
-                                    </>
+                                {isFollowing && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={handleToggleMute}
+                                        aria-pressed={isMuted}
+                                        aria-label={
+                                            isMuted
+                                                ? "Unmute user"
+                                                : "Mute user"
+                                        }
+                                        className={`rounded-full px-3 ${
+                                            isMuted
+                                                ? "border-amber-500/40 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-400"
+                                                : ""
+                                        }`}
+                                    >
+                                        {isMuted ? (
+                                            <>
+                                                <BellOff className="h-4 w-4" />
+                                                <span>Muted</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Bell className="h-4 w-4" />
+                                                <span>Mute</span>
+                                            </>
+                                        )}
+                                    </Button>
                                 )}
-                            </Button>
-                        </div>
-                    )}
+                            </>
+                        )}
+
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={handleShare}
+                            className="rounded-full px-3"
+                        >
+                            {copied ? (
+                                <>
+                                    <Check className="h-4 w-4" />
+                                    <span>Copied</span>
+                                </>
+                            ) : (
+                                <>
+                                    <Share2 className="h-4 w-4" />
+                                    <span>Share</span>
+                                </>
+                            )}
+                        </Button>
+                    </div>
                 </div>
 
                 {/* About section under avatar & name */}

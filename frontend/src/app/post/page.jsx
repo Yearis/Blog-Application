@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function parseValidationMessage(message = "") {
     const fields = {};
 
@@ -43,6 +44,7 @@ export default function CreatePost() {
     const [content, setContent] = useState("");
     const [touched, setTouched] = useState({ title: false, content: false });
     // const [serverError, setServerError] = useState({});
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const [submitting, setSubmitting] = useState(false);
 
     const titleError = touched.title ? getTitleError(title) : "";
@@ -56,56 +58,123 @@ export default function CreatePost() {
     }
 
     return (
-        <form noValidate>
-            <input
-                name="title"
-                value={title}
-                minLength={10}
-                maxLength={50}
-                required
-                placeholder="Title*"
-                // aria-invalid={Boolean(errors.title)}
-                onChange={(e) => {
-                    setTitle(e.target.value);
-                }}
-                onBlur={() => setTouched((prev) => ({ ...prev, title: true }))}
-            />
-            {title.length >= 50 && (
-                <p>You&apos;ve reached the 50 character limit</p>
-            )}
-            {titleError && <p role="alert">{titleError}</p>}
+        <section className="mx-auto w-full max-w-2xl px-4 py-8">
+            <h1 className="mb-6 text-2xl font-semibold tracking-tight text-foreground">
+                Create post
+            </h1>
 
-            <textarea
-                name="content"
-                value={content}
-                minLength={20}
-                maxLength={5000}
-                rows={6}
-                required
-                placeholder="Body text"
-                // aria-invalid={Boolean(errors.content)}
-                onChange={(e) => {
-                    setContent(e.target.value);
-                }}
-                onBlur={() =>
-                    setTouched((prev) => ({ ...prev, content: true }))
-                }
-            />
-            {content.length >= 5000 && (
-                <p>You&apos;ve reached the 5000 character limit</p>
-            )}
-            {contentError && <p role="alert">{contentError}</p>}
+            <form noValidate className="flex flex-col gap-5">
+                {/* Title field */}
+                <div className="flex flex-col gap-1.5">
+                    <div
+                        className={`rounded-2xl border bg-card px-4 py-3 transition-colors focus-within:ring-2 ${
+                            titleError
+                                ? "border-destructive focus-within:border-destructive focus-within:ring-destructive/20"
+                                : "border-border focus-within:border-ring focus-within:ring-ring/30"
+                        }`}
+                    >
+                        <input
+                            name="title"
+                            value={title}
+                            minLength={10}
+                            maxLength={50}
+                            required
+                            placeholder="Title*"
+                            aria-invalid={Boolean(titleError)}
+                            onChange={(e) => {
+                                setTitle(e.target.value);
+                            }}
+                            onBlur={() =>
+                                setTouched((prev) => ({ ...prev, title: true }))
+                            }
+                            className="w-full bg-transparent text-base font-medium text-foreground placeholder:text-muted-foreground focus:outline-none"
+                        />
+                    </div>
 
-            {/* for any server error it shows up here when we click post button */}
-            {/* {} */}
+                    <div className="flex items-start justify-between gap-2 px-1">
+                        <div className="flex flex-col gap-0.5 text-xs">
+                            {titleError && (
+                                <p role="alert" className="text-destructive">
+                                    {titleError}
+                                </p>
+                            )}
+                            {title.length >= 50 && (
+                                <p className="text-muted-foreground">
+                                    You&apos;ve reached the 50 character limit
+                                </p>
+                            )}
+                        </div>
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                            {title.length}/50
+                        </span>
+                    </div>
+                </div>
 
-            <Button
-                type="button"
-                disabled={!available || submitting}
-                onClick={handleSubmit}
-            >
-                {submitting ? "Posting..." : "Post"}
-            </Button>
-        </form>
+                {/* Body field */}
+                <div className="flex flex-col gap-1.5">
+                    <div
+                        className={`rounded-2xl border bg-card p-4 transition-colors focus-within:ring-2 ${
+                            contentError
+                                ? "border-destructive focus-within:border-destructive focus-within:ring-destructive/20"
+                                : "border-border focus-within:border-ring focus-within:ring-ring/30"
+                        }`}
+                    >
+                        <textarea
+                            name="content"
+                            value={content}
+                            minLength={20}
+                            maxLength={5000}
+                            rows={10}
+                            required
+                            placeholder="Body text*"
+                            aria-invalid={Boolean(contentError)}
+                            onChange={(e) => {
+                                setContent(e.target.value);
+                            }}
+                            onBlur={() =>
+                                setTouched((prev) => ({
+                                    ...prev,
+                                    content: true,
+                                }))
+                            }
+                            className="w-full resize-y bg-transparent text-sm leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none"
+                        />
+                    </div>
+
+                    <div className="flex items-start justify-between gap-2 px-1">
+                        <div className="flex flex-col gap-0.5 text-xs">
+                            {contentError && (
+                                <p role="alert" className="text-destructive">
+                                    {contentError}
+                                </p>
+                            )}
+                            {content.length >= 5000 && (
+                                <p className="text-muted-foreground">
+                                    You&apos;ve reached the 5000 character limit
+                                </p>
+                            )}
+                        </div>
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                            {content.length}/5000
+                        </span>
+                    </div>
+                </div>
+
+                {/* for any server error it shows up here when we click post button */}
+                {/* {} */}
+
+                {/* Actions */}
+                <div className="flex items-center justify-end pt-1">
+                    <Button
+                        type="button"
+                        disabled={!available || submitting}
+                        onClick={handleSubmit}
+                        className="h-9 rounded-full px-6"
+                    >
+                        {submitting ? "Posting..." : "Post"}
+                    </Button>
+                </div>
+            </form>
+        </section>
     );
 }

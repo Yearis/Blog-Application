@@ -5,10 +5,12 @@ import { Plus } from "lucide-react";
 import SearchBar from "@/src/components/SearchBar";
 import Notification from "@/src/components/buttons/Notification";
 import Avatar from "@/src/components/buttons/Avatar";
+import AvatarMenu from "./AvatarMenu";
+import NotificationMenu from "./NotificationMenu";
 
 export default function NavBar() {
     return (
-        <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80">
             <nav className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-4">
                 {/* Logo */}
                 <Link
@@ -33,11 +35,12 @@ export default function NavBar() {
                         <span className="hidden sm:inline">Create Post</span>
                     </Link>
 
-                    <Notification />
+                    <NotificationMenu trigger={<Notification />} />
 
-                    <Link href="/profile" aria-label="Go to profile">
+                    {/* <Link href="/profile" aria-label="Go to profile">
                         <Avatar />
-                    </Link>
+                    </Link> */}
+                    <AvatarMenu trigger={<Avatar />} />
                 </div>
             </nav>
         </header>
