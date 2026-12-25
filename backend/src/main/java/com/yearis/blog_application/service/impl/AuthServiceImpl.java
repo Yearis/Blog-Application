@@ -130,7 +130,6 @@ public class AuthServiceImpl implements AuthService {
         VerificationRequest verificationRequest = new VerificationRequest();
         verificationRequest.setEmail(request.getEmail());
         verificationRequest.setOtp(request.getOtp());
-        verificationRequest.setVerificationTime(java.time.LocalDateTime.now());
 
         boolean verified = otpService.verifyOtp(verificationRequest);
         if (!verified) {

@@ -13,6 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.extern.slf4j.Slf4j;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.concurrent.ConcurrentHashMap;
@@ -24,6 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class OtpServiceImpl implements OtpService {
 
     private static final SecureRandom secureRandom = new SecureRandom();
+    private static final int MAX_ATTEMPTS = 5;
     private final ConcurrentHashMap<String, OtpDetails> cache = new ConcurrentHashMap<>();
     private final JavaMailSender javaMailSender;
 
@@ -40,7 +43,7 @@ public class OtpServiceImpl implements OtpService {
         String otp = String.format("%06d", secureRandom.nextInt(1000000));
         LocalDateTime expiryTime = LocalDateTime.now().plusMinutes(5);
 
-        cache.put(email, new OtpDetails(otp, expiryTime));
+        cache.put(email, new OtpDetails(otp, expiryTime, 0));
         log.info("Generated OTP for email {}: {}", email, otp);
 
         // send mail
@@ -69,27 +72,45 @@ public class OtpServiceImpl implements OtpService {
     @Transactional(readOnly = true)
     public boolean verifyOtp(VerificationRequest request) {
 
-        // we check if the request we have we need to check if its acceptable
-        OtpDetails details = cache.get(request.getEmail());
+        if (request == null || request.getEmail() == null || request.getEmail().isBlank()
+                || request.getOtp() == null || request.getOtp().isBlank()) {
+            throw new BadRequestException("Email and OTP are required");
+        }
+
+        String email = request.getEmail();
+
+        // we check if an OTP exists for this email
+        OtpDetails details = cache.get(email);
 
         if (details == null) {
             throw new BadRequestException("No OTP requested or OTP session expired for this email");
         }
 
-        // first we need to check if otp is correct or not
-        if (request.getOtp().equals(details.otp())) {
+        // check expiry first so expired OTPs are removed even on wrong guesses
+        if (LocalDateTime.now().isAfter(details.expiryTime())) {
+            cache.remove(email);
+            throw new BadRequestException("OTP has expired");
+        }
 
-            // now we check the expiry time
-            if (request.getVerificationTime().isAfter(details.expiryTime())) {
-                cache.remove(request.getEmail());
-                throw new BadRequestException("OTP has expired");
-            }
+        // constant-time comparison to avoid timing attacks
+        boolean matches = MessageDigest.isEqual(
+                request.getOtp().getBytes(StandardCharsets.UTF_8),
+                details.otp().getBytes(StandardCharsets.UTF_8)
+        );
 
-            cache.remove(request.getEmail());
+        if (matches) {
+            cache.remove(email);
             return true;
         }
 
-        // Do not remove the OTP immediately on incorrect attempt to allow retries
+        // track failed attempts to prevent brute-force guessing
+        int newAttempts = details.attempts() + 1;
+        if (newAttempts >= MAX_ATTEMPTS) {
+            cache.remove(email);
+            throw new BadRequestException("Too many invalid OTP attempts. Please request a new OTP.");
+        }
+
+        cache.put(email, new OtpDetails(details.otp(), details.expiryTime(), newAttempts));
         return false;
     }
 }
