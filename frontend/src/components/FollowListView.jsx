@@ -99,7 +99,7 @@ export default function FollowListView({
                     {activeList.map((user) => (
                         <Link
                             key={user.id}
-                            href={`/users/${user.id}`}
+                            href={`/profile/${user.id}`}
                             className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-sm transition-colors hover:bg-muted/40"
                         >
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-sm font-semibold text-foreground">

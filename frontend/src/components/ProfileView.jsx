@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
     Pencil,
     Share2,
@@ -34,6 +35,7 @@ export default function ProfileView({
     posts = [],
     comments = [],
 }) {
+    const router = useRouter();
     const [activeTab, setActiveTab] = useState("posts"); // "posts" | "comments" | "about"
     const [copied, setCopied] = useState(false);
     const [isFollowing, setIsFollowing] = useState(
@@ -83,6 +85,17 @@ export default function ProfileView({
 
     function handleToggleMute() {
         setIsMuted((prev) => !prev);
+    }
+
+    function handleEditProfile() {
+        sessionStorage.setItem(
+            "editProfileInitial",
+            JSON.stringify({
+                username: profile.username ?? "",
+                about: profile.about ?? "",
+            }),
+        );
+        router.push("/profile/edit");
     }
 
     const mostLikedPost =
@@ -148,11 +161,7 @@ export default function ProfileView({
                                 </div>
 
                                 <Link
-                                    href={
-                                        isOwner
-                                            ? "/profile/connections?tab=followers"
-                                            : `/users/${profile.id}/connections?tab=followers`
-                                    }
+                                    href={`/profile/connections?userId=${profile.id}&tab=followers`}
                                     className="transition-colors hover:underline"
                                 >
                                     <span className="font-semibold text-foreground">
@@ -164,11 +173,7 @@ export default function ProfileView({
                                 </Link>
 
                                 <Link
-                                    href={
-                                        isOwner
-                                            ? "/profile/connections?tab=following"
-                                            : `/users/${profile.id}/connections?tab=following`
-                                    }
+                                    href={`/profile/connections?userId=${profile.id}&tab=following`}
                                     className="transition-colors hover:underline"
                                 >
                                     <span className="font-semibold text-foreground">
@@ -185,13 +190,16 @@ export default function ProfileView({
                     {/* Far right actions: owner (Pencil + Share) or visitor (Follow/Following + Mute + Share) */}
                     <div className="flex shrink-0 items-center gap-1.5">
                         {isOwner ? (
-                            <Link
-                                href="/profile/edit"
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                onClick={handleEditProfile}
                                 aria-label="Edit profile"
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-muted"
+                                className="rounded-full"
                             >
                                 <Pencil className="h-4 w-4" />
-                            </Link>
+                            </Button>
                         ) : (
                             <>
                                 <Button

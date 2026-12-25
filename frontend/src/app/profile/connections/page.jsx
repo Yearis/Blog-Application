@@ -7,12 +7,15 @@ import FollowListView from "@/src/components/FollowListView";
 function ConnectionsContent() {
     const searchParams = useSearchParams();
     const tab = searchParams.get("tab") ?? "followers";
+    const userId = searchParams.get("userId");
 
-    // Wire to GET /api/follow/{userId}/followers and GET /api/follow/{userId}/following
+    const backHref = userId ? `/profile/${userId}` : "/profile";
+
+    // Wire to GET /api/follow/{targetUserId}/followers and /following
     return (
         <FollowListView
             initialTab={tab}
-            backHref="/profile"
+            backHref={backHref}
             followers={[]}
             following={[]}
         />

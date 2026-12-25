@@ -19,7 +19,7 @@ const TYPE_META = {
     FOLLOW: {
         icon: UserPlus,
         color: "text-blue-600 bg-blue-500/10",
-        getHref: (n) => (n.senderId ? `/users/${n.senderId}` : null),
+        getHref: (n) => (n.senderId ? `/profile/${n.senderId}` : null),
     },
     POST: {
         icon: FileText,

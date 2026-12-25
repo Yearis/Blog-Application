@@ -87,7 +87,7 @@ export default function CommentCard({
                 <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                     <div className="flex flex-wrap items-center gap-2">
                         <Link
-                            href={`/users/${comment.authorId}`}
+                            href={`/profile/${comment.authorId}`}
                             className="font-medium text-foreground hover:underline"
                         >
                             {comment.authorName}
