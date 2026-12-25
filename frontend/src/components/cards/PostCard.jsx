@@ -26,7 +26,7 @@ export default function PostCard({
     const [saved, setSaved] = useState(false);
     const [copied, setCopied] = useState(false);
 
-    const isOwner = currentUser?.id === post.authorId;
+    const isOwner = currentUser?.id != null && currentUser.id === post.authorId;
 
     const displayedLikes =
         post.likes + (vote === "up" ? 1 : vote === "down" ? -1 : 0);
@@ -76,10 +76,10 @@ export default function PostCard({
                     {isOwner ? (
                         <>
                             <Button
-                                type="button"
                                 variant="ghost"
                                 size="xs"
                                 aria-label="Edit post"
+                                render={<Link href={`/post/${post.id}/edit`} />}
                             >
                                 <Pencil className="h-3.5 w-3.5" />
                                 Edit

@@ -1,7 +1,7 @@
 import "@/src/globals.css";
 
-import NavBar from "@/src/components/NavBar";
-import SideBar from "@/src/components/SideBar";
+import NavBar from "@/src/components/bars/NavBar";
+import SideBar from "@/src/components/bars/SideBar";
 
 export default function RootLayout({ children }) {
     return (

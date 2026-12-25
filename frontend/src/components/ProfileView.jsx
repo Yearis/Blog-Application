@@ -20,7 +20,7 @@ import {
     BellOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import PostCard from "@/src/components/PostCard";
+import PostCard from "@/src/components/cards/PostCard";
 import { formatRelativeTime } from "@/src/lib/formatDate";
 
 function formatAccountAge(joinedDate) {
@@ -180,7 +180,9 @@ export default function ProfileView({
                             <>
                                 <Button
                                     type="button"
-                                    variant={isFollowing ? "outline" : "default"}
+                                    variant={
+                                        isFollowing ? "outline" : "default"
+                                    }
                                     size="sm"
                                     onClick={handleToggleFollow}
                                     aria-pressed={isFollowing}

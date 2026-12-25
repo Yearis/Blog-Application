@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import CommentForm from "@/src/components/CommentForm";
-import CommentCard from "@/src/components/CommentCard";
+import CommentForm from "@/src/components/forms/CommentForm";
+import CommentCard from "@/src/components/cards/CommentCard";
 
 function addReplyToTree(list, parentId, newComment) {
     return list.map((comment) => {
@@ -17,6 +17,27 @@ function addReplyToTree(list, parentId, newComment) {
             return {
                 ...comment,
                 replies: addReplyToTree(comment.replies, parentId, newComment),
+            };
+        }
+
+        return comment;
+    });
+}
+
+function editCommentInTree(list, commentId, newBody) {
+    return list.map((comment) => {
+        if (comment.id === commentId) {
+            return {
+                ...comment,
+                body: newBody,
+                isEdited: true,
+            };
+        }
+
+        if (comment.replies?.length > 0) {
+            return {
+                ...comment,
+                replies: editCommentInTree(comment.replies, commentId, newBody),
             };
         }
 
@@ -111,6 +132,11 @@ export default function CommentSection({ postId, currentUser = null }) {
         }
     }
 
+    async function handleEditComment(commentId, body) {
+        // later: PUT /api/posts/{postId}/comments/{commentId} with { body }
+        setComments((prev) => editCommentInTree(prev, commentId, body));
+    }
+
     return (
         <section id="comments" className="flex flex-col gap-5">
             {/* Top-level comment  (parentId = null) */}
@@ -148,6 +174,7 @@ export default function CommentSection({ postId, currentUser = null }) {
                         comment={comment}
                         currentUser={currentUser}
                         onReply={handleAddComment}
+                        onEdit={handleEditComment}
                     />
                 ))}
             </div>

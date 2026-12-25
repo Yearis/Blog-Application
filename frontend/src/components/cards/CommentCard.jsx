@@ -15,13 +15,19 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatRelativeTime } from "@/src/lib/formatDate";
-import CommentForm from "@/src/components/CommentForm";
+import CommentForm from "@/src/components/forms/CommentForm";
 
-export default function CommentCard({ comment, currentUser = null, onReply }) {
+export default function CommentCard({
+    comment,
+    currentUser = null,
+    onReply,
+    onEdit,
+}) {
     const [collapsed, setCollapsed] = useState(false);
     const [vote, setVote] = useState(null); // "up" | "down" | null
     const [saved, setSaved] = useState(false);
     const [replyOpen, setReplyOpen] = useState(false);
+    const [isEditing, setIsEditing] = useState(false);
 
     const isOwner =
         currentUser?.id != null && currentUser.id === comment.authorId;
@@ -80,18 +86,12 @@ export default function CommentCard({ comment, currentUser = null, onReply }) {
             <div className="min-w-0 flex-1 pb-2">
                 <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                     <div className="flex flex-wrap items-center gap-2">
-                        {comment.authorId ? (
-                            <Link
-                                href={`/users/${comment.authorId}`}
-                                className="font-medium text-foreground hover:underline"
-                            >
-                                {comment.authorName}
-                            </Link>
-                        ) : (
-                            <span className="italic text-muted-foreground">
-                                [deleted]
-                            </span>
-                        )}
+                        <Link
+                            href={`/users/${comment.authorId}`}
+                            className="font-medium text-foreground hover:underline"
+                        >
+                            {comment.authorName}
+                        </Link>
 
                         <span>{formatRelativeTime(comment.createdDate)}</span>
 
@@ -123,10 +123,12 @@ export default function CommentCard({ comment, currentUser = null, onReply }) {
                                     variant="ghost"
                                     size="xs"
                                     aria-label="Edit comment"
+                                    onClick={() => setIsEditing(true)}
                                 >
                                     <Pencil className="h-3 w-3" />
                                     Edit
                                 </Button>
+
                                 <Button
                                     type="button"
                                     variant="ghost"
@@ -155,96 +157,118 @@ export default function CommentCard({ comment, currentUser = null, onReply }) {
 
                 {!collapsed && (
                     <>
-                        <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-foreground/90">
-                            {comment.body}
-                        </p>
+                        {isEditing ? (
+                            <div className="mt-2">
+                                <CommentForm
+                                    isEditing={true}
+                                    initialBody={comment.body}
+                                    onCancel={() => setIsEditing(false)}
+                                    onSubmitComment={async ({ body }) => {
+                                        await onEdit?.(comment.id, body);
+                                        setIsEditing(false);
+                                    }}
+                                />
+                            </div>
+                        ) : (
+                            <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-foreground/90">
+                                {comment.body}
+                            </p>
+                        )}
 
                         {/* buttons */}
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                            <div className="inline-flex items-center rounded-full border border-border bg-secondary/50">
+                        {!isEditing && (
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                                <div className="inline-flex items-center rounded-full border border-border bg-secondary/50">
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="xs"
+                                        onClick={handleUpvote}
+                                        aria-label="Upvote comment"
+                                        aria-pressed={vote === "up"}
+                                        className={`rounded-l-full rounded-r-none px-2 ${
+                                            vote === "up"
+                                                ? "text-orange-600 hover:text-orange-600"
+                                                : "text-foreground"
+                                        }`}
+                                    >
+                                        <ArrowBigUp
+                                            className="h-4 w-4"
+                                            fill={
+                                                vote === "up"
+                                                    ? "currentColor"
+                                                    : "none"
+                                            }
+                                        />
+                                        <span>{displayedLikes}</span>
+                                    </Button>
+
+                                    <span className="h-3 w-px bg-border" />
+
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="xs"
+                                        onClick={handleDownvote}
+                                        aria-label="Downvote comment"
+                                        aria-pressed={vote === "down"}
+                                        className={`rounded-r-full rounded-l-none px-1.5 ${
+                                            vote === "down"
+                                                ? "text-blue-600 hover:text-blue-600"
+                                                : "text-foreground"
+                                        }`}
+                                    >
+                                        <ArrowBigDown
+                                            className="h-4 w-4"
+                                            fill={
+                                                vote === "down"
+                                                    ? "currentColor"
+                                                    : "none"
+                                            }
+                                        />
+                                    </Button>
+                                </div>
+
+                                {/* Reply button */}
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="xs"
-                                    onClick={handleUpvote}
-                                    aria-label="Upvote comment"
-                                    aria-pressed={vote === "up"}
-                                    className={`rounded-l-full rounded-r-none px-2 ${
-                                        vote === "up"
-                                            ? "text-orange-600 hover:text-orange-600"
-                                            : "text-foreground"
-                                    }`}
+                                    onClick={() =>
+                                        setReplyOpen((prev) => !prev)
+                                    }
+                                    className="rounded-full"
                                 >
-                                    <ArrowBigUp
-                                        className="h-4 w-4"
-                                        fill={
-                                            vote === "up"
-                                                ? "currentColor"
-                                                : "none"
-                                        }
-                                    />
-                                    <span>{displayedLikes}</span>
+                                    <MessageSquare className="h-3.5 w-3.5" />
+                                    <span>Reply</span>
                                 </Button>
 
-                                <span className="h-3 w-px bg-border" />
-
+                                {/* Save button */}
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="xs"
-                                    onClick={handleDownvote}
-                                    aria-label="Downvote comment"
-                                    aria-pressed={vote === "down"}
-                                    className={`rounded-r-full rounded-l-none px-1.5 ${
-                                        vote === "down"
-                                            ? "text-blue-600 hover:text-blue-600"
+                                    onClick={() => setSaved((prev) => !prev)}
+                                    aria-label={
+                                        saved
+                                            ? "Unsave comment"
+                                            : "Save comment"
+                                    }
+                                    aria-pressed={saved}
+                                    className={`rounded-full ${
+                                        saved
+                                            ? "text-primary"
                                             : "text-foreground"
                                     }`}
                                 >
-                                    <ArrowBigDown
-                                        className="h-4 w-4"
-                                        fill={
-                                            vote === "down"
-                                                ? "currentColor"
-                                                : "none"
-                                        }
+                                    <Bookmark
+                                        className="h-3.5 w-3.5"
+                                        fill={saved ? "currentColor" : "none"}
                                     />
+                                    <span>{saved ? "Saved" : "Save"}</span>
                                 </Button>
                             </div>
-
-                            {/* Reply button */}
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="xs"
-                                onClick={() => setReplyOpen((prev) => !prev)}
-                                className="rounded-full"
-                            >
-                                <MessageSquare className="h-3.5 w-3.5" />
-                                <span>Reply</span>
-                            </Button>
-
-                            {/* Save button */}
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="xs"
-                                onClick={() => setSaved((prev) => !prev)}
-                                aria-label={
-                                    saved ? "Unsave comment" : "Save comment"
-                                }
-                                aria-pressed={saved}
-                                className={`rounded-full ${
-                                    saved ? "text-primary" : "text-foreground"
-                                }`}
-                            >
-                                <Bookmark
-                                    className="h-3.5 w-3.5"
-                                    fill={saved ? "currentColor" : "none"}
-                                />
-                                <span>{saved ? "Saved" : "Save"}</span>
-                            </Button>
-                        </div>
+                        )}
 
                         {/* reply form for cmt */}
                         {replyOpen && (
@@ -267,6 +291,7 @@ export default function CommentCard({ comment, currentUser = null, onReply }) {
                                         comment={reply}
                                         currentUser={currentUser}
                                         onReply={onReply}
+                                        onEdit={onEdit}
                                     />
                                 ))}
                             </div>

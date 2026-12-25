@@ -8,15 +8,19 @@ export default function CommentForm({
     placeholder = "Write a comment...",
     onSubmitComment,
     onCancel = null,
+    isEditing = false,
+    initialBody = "",
 }) {
-    const [body, setBody] = useState("");
+    const [body, setBody] = useState(initialBody ?? "");
     const [submitting, setSubmitting] = useState(false);
 
     const hasText = body.trim().length > 0;
     const isValid = body.trim().length >= 2 && body.trim().length <= 1000;
 
+    const hasChanges = body.trim() !== initialBody.trim();
+
     async function handlePost() {
-        if (!isValid || submitting) return;
+        if (!isValid || submitting || (isEditing && !hasChanges)) return;
 
         setSubmitting(true);
         try {
@@ -25,7 +29,8 @@ export default function CommentForm({
                 body: body.trim(),
                 parentId,
             });
-            setBody("");
+
+            if (!isEditing) setBody("");
         } finally {
             setSubmitting(false);
         }
@@ -66,9 +71,19 @@ export default function CommentForm({
                                 type="button"
                                 size="sm"
                                 onClick={handlePost}
-                                disabled={!isValid || submitting}
+                                disabled={
+                                    !isValid ||
+                                    submitting ||
+                                    (isEditing && !hasChanges)
+                                }
                             >
-                                {submitting ? "Posting..." : "Post"}
+                                {submitting
+                                    ? isEditing
+                                        ? "Saving..."
+                                        : "Posting..."
+                                    : isEditing
+                                      ? "Save"
+                                      : "Post"}
                             </Button>
                         )}
                     </div>

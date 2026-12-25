@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import PostCard from "@/src/components/PostCard";
-import CommentCard from "@/src/components/CommentCard";
+import PostCard from "@/src/components/cards/PostCard";
+import CommentCard from "@/src/components/cards/CommentCard";
 
 function LikedList({
     posts = [],

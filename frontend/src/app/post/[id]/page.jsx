@@ -1,4 +1,4 @@
-import PostCard from "@/src/components/PostCard";
+import PostCard from "@/src/components/cards/PostCard";
 import CommentSection from "@/src/components/CommentSection";
 
 export default async function PostPage({ params }) {

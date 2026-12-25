@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import PostCard from "@/src/components/PostCard";
+import PostCard from "@/src/components/cards/PostCard";
 
 function SearchResultsContent() {
     const searchParams = useSearchParams();

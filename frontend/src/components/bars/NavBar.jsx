@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import SearchBar from "@/src/components/SearchBar";
+import SearchBar from "@/src/components/bars/SearchBar";
 import Notification from "@/src/components/buttons/Notification";
 import Avatar from "@/src/components/buttons/Avatar";
-import AvatarMenu from "./AvatarMenu";
-import NotificationMenu from "./NotificationMenu";
+import AvatarMenu from "../menus/AvatarMenu";
+import NotificationMenu from "../menus/NotificationMenu";
 
 export default function NavBar() {
     return (
@@ -28,7 +28,7 @@ export default function NavBar() {
                 {/* Right actions */}
                 <div className="flex shrink-0 items-center gap-2">
                     <Link
-                        href="/post"
+                        href="/post/create"
                         className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
                     >
                         <Plus className="h-4 w-4" />

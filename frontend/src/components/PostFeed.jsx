@@ -1,6 +1,6 @@
 "use client";
 
-import PostCard from "@/src/components/PostCard";
+import PostCard from "@/src/components/cards/PostCard";
 import { Button } from "@/components/ui/button";
 
 export default function PostFeed({
