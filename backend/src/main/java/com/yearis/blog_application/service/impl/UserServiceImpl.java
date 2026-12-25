@@ -170,6 +170,7 @@ public class UserServiceImpl implements UserService {
 
         // now we set the password
         currentUser.setPassword(passwordEncoder.encode(passwordChangeRequest.getConfirmationNewPassword()));
+        currentUser.setPasswordVersion(currentUser.getPasswordVersion() + 1); // Invalidate active JWT sessions
 
         // now we save it
         userRepository.save(currentUser);
