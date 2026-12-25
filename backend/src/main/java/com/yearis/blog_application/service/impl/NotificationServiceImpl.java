@@ -74,6 +74,14 @@ public class NotificationServiceImpl implements NotificationService {
 
         User currentuser = currentUser();
 
+        if (type == NotificationType.REPORT) {
+            boolean isAdmin = currentuser.getRoles().stream()
+                    .anyMatch(role -> role.getName().equals("ROLE_ADMIN"));
+            if (!isAdmin) {
+                throw new UnauthorizedAccessException("You do not have permission to view report notifications");
+            }
+        }
+
         Sort sort = Sort.by("createdAt").descending();
 
         Pageable pageable = PageRequest.of(pageNo, pageSize, sort);

@@ -44,6 +44,12 @@ public abstract class NotificationMapper {
                 senderName + " liked your comment: '" + getCommentBody(targetId) + "'";
             case REPLY -> 
                 senderName + " replied to your comment: '" + getCommentBody(targetId) + "'";
+            case POST ->
+                senderName + " published a new post: '" + getPostTitle(targetId) + "'";
+            case DELETED ->
+                "Your content was removed by a moderator (" + senderName + ")";
+            case REPORT ->
+                senderName + " submitted a new report (#" + targetId + ")";
             default -> 
                 "New notification from " + senderName;
         };
