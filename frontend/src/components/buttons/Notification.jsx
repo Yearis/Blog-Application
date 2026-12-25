@@ -1,14 +1,19 @@
 import { Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export default function Notification({ hasUnread = true }) {
+export default function Notification({
+    hasUnread = true,
+    className,
+    ...props
+}) {
     return (
         <Button
             type="button"
             variant="ghost"
             size="icon"
             aria-label="Notifications"
-            className="relative rounded-full"
+            className={`relative rounded-full ${className ?? ""}`}
+            {...props}
         >
             <Bell className="h-5 w-5" />
 
