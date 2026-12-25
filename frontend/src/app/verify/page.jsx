@@ -1,12 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import OtpInput from "@/src/components/forms/OtpInput";
 
 const OTP_LENGTH = 6;
-const OTP_DURATION_SECONDS = 5 * 60; // 5 minutes
-const RESEND_COOLDOWN_SECONDS = 30;
+const OTP_DURATION_MS = 5 * 60 * 1000;
+const RESEND_COOLDOWN_MS = 30 * 1000;
+
+const STORAGE_EMAIL_KEY = "pendingVerifyEmail";
+const STORAGE_OTP_EXPIRY_KEY = "pendingVerifyOtpExpiresAt";
+const STORAGE_RESEND_AT_KEY = "pendingVerifyResendAt";
+
+function getRemainingSeconds(targetMs, currentMs) {
+    if (!targetMs) return 0;
+    return Math.max(0, Math.ceil((targetMs - currentMs) / 1000));
+}
 
 function formatTimer(totalSeconds) {
     const mins = Math.floor(totalSeconds / 60);
@@ -14,107 +24,86 @@ function formatTimer(totalSeconds) {
     return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
+function clearVerifySession() {
+    sessionStorage.removeItem(STORAGE_EMAIL_KEY);
+    sessionStorage.removeItem(STORAGE_OTP_EXPIRY_KEY);
+    sessionStorage.removeItem(STORAGE_RESEND_AT_KEY);
+}
+
 export default function VerifyEmailPage() {
     const router = useRouter();
-    const inputRefs = useRef([]);
 
     const [email, setEmail] = useState("");
     const [digits, setDigits] = useState(Array(OTP_LENGTH).fill(""));
-    const [timeLeft, setTimeLeft] = useState(OTP_DURATION_SECONDS);
-    const [resendCooldown, setResendCooldown] = useState(
-        RESEND_COOLDOWN_SECONDS,
-    );
+    const [otpExpiresAt, setOtpExpiresAt] = useState(0);
+    const [resendAt, setResendAt] = useState(0);
+    const [now, setNow] = useState(() => Date.now());
     const [error, setError] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const [resending, setResending] = useState(false);
 
-    // Load pending email from sessionStorage on mount; redirect if missing
+    // Load pending email + expiry timestamps; redirect immediately if missing
     useEffect(() => {
-        const stored = sessionStorage.getItem("pendingVerifyEmail");
-        if (stored) {
-            setEmail(stored);
-        } else {
+        const storedEmail = sessionStorage.getItem(STORAGE_EMAIL_KEY);
+        if (!storedEmail) {
             router.replace("/register");
+            return;
         }
+
+        const current = Date.now();
+        let storedExpiry = Number(
+            sessionStorage.getItem(STORAGE_OTP_EXPIRY_KEY) || 0,
+        );
+        let storedResend = Number(
+            sessionStorage.getItem(STORAGE_RESEND_AT_KEY) || 0,
+        );
+
+        // Initialize timestamps if navigating fresh from /register
+        if (!storedExpiry) {
+            storedExpiry = current + OTP_DURATION_MS;
+            sessionStorage.setItem(
+                STORAGE_OTP_EXPIRY_KEY,
+                String(storedExpiry),
+            );
+        }
+        if (!storedResend) {
+            storedResend = current + RESEND_COOLDOWN_MS;
+            sessionStorage.setItem(
+                STORAGE_RESEND_AT_KEY,
+                String(storedResend),
+            );
+        }
+
+        setEmail(storedEmail);
+        setOtpExpiresAt(storedExpiry);
+        setResendAt(storedResend);
+        setNow(current);
     }, [router]);
 
-    // 5-minute OTP countdown
+    // Single interval updating `now` while either timer is active
     useEffect(() => {
-        if (timeLeft <= 0) return;
+        if (!email) return;
+        const hasActiveTimer = otpExpiresAt > Date.now() || resendAt > Date.now();
+        if (!hasActiveTimer) return;
 
         const timer = setInterval(() => {
-            setTimeLeft((prev) => Math.max(0, prev - 1));
+            const current = Date.now();
+            setNow(current);
+
+            if (current >= otpExpiresAt && current >= resendAt) {
+                clearInterval(timer);
+            }
         }, 1000);
 
         return () => clearInterval(timer);
-    }, [timeLeft]);
+    }, [email, otpExpiresAt, resendAt]);
 
-    // Resend button cooldown
-    useEffect(() => {
-        if (resendCooldown <= 0) return;
-
-        const timer = setInterval(() => {
-            setResendCooldown((prev) => Math.max(0, prev - 1));
-        }, 1000);
-
-        return () => clearInterval(timer);
-    }, [resendCooldown]);
+    const timeLeft = getRemainingSeconds(otpExpiresAt, now);
+    const resendCooldown = getRemainingSeconds(resendAt, now);
 
     const otp = digits.join("");
     const allFilled = digits.every((d) => d.length === 1);
     const canSubmit = allFilled && email.trim().length > 0 && timeLeft > 0;
-
-    function handleDigitChange(index, value) {
-        const digit = value.replace(/\D/g, "").slice(-1);
-        setDigits((prev) => {
-            const next = [...prev];
-            next[index] = digit;
-            return next;
-        });
-        setError("");
-
-        if (digit && index < OTP_LENGTH - 1) {
-            inputRefs.current[index + 1]?.focus();
-        }
-    }
-
-    function handleKeyDown(index, e) {
-        if (e.key === "Backspace") {
-            if (digits[index]) {
-                setDigits((prev) => {
-                    const next = [...prev];
-                    next[index] = "";
-                    return next;
-                });
-            } else if (index > 0) {
-                inputRefs.current[index - 1]?.focus();
-            }
-        } else if (e.key === "ArrowLeft" && index > 0) {
-            inputRefs.current[index - 1]?.focus();
-        } else if (e.key === "ArrowRight" && index < OTP_LENGTH - 1) {
-            inputRefs.current[index + 1]?.focus();
-        }
-    }
-
-    function handlePaste(e) {
-        e.preventDefault();
-        const pasted = e.clipboardData
-            .getData("text")
-            .replace(/\D/g, "")
-            .slice(0, OTP_LENGTH);
-
-        if (!pasted) return;
-
-        const next = Array(OTP_LENGTH).fill("");
-        for (let i = 0; i < pasted.length; i++) {
-            next[i] = pasted[i];
-        }
-        setDigits(next);
-        setError("");
-
-        const focusIndex = Math.min(pasted.length, OTP_LENGTH - 1);
-        inputRefs.current[focusIndex]?.focus();
-    }
 
     async function handleResend() {
         if (resendCooldown > 0 || resending || !email.trim()) return;
@@ -123,10 +112,20 @@ export default function VerifyEmailPage() {
         setResending(true);
         try {
             // Later: call resend OTP endpoint with { email: email.trim() }
+            const current = Date.now();
+            const nextExpiry = current + OTP_DURATION_MS;
+            const nextResend = current + RESEND_COOLDOWN_MS;
+
+            sessionStorage.setItem(
+                STORAGE_OTP_EXPIRY_KEY,
+                String(nextExpiry),
+            );
+            sessionStorage.setItem(STORAGE_RESEND_AT_KEY, String(nextResend));
+
             setDigits(Array(OTP_LENGTH).fill(""));
-            setTimeLeft(OTP_DURATION_SECONDS);
-            setResendCooldown(RESEND_COOLDOWN_SECONDS);
-            inputRefs.current[0]?.focus();
+            setNow(current);
+            setOtpExpiresAt(nextExpiry);
+            setResendAt(nextResend);
         } catch {
             setError("Failed to resend OTP. Please try again.");
         } finally {
@@ -144,7 +143,7 @@ export default function VerifyEmailPage() {
             // Later: POST /api/auth/register/verify with { email: email.trim(), otp }
             void otp;
             // On HTTP 200:
-            sessionStorage.removeItem("pendingVerifyEmail");
+            clearVerifySession();
             router.push("/login");
         } catch {
             setError("Invalid or expired code. Please try again.");
@@ -189,32 +188,11 @@ export default function VerifyEmailPage() {
                     className="flex flex-col gap-4"
                 >
                     {/* 6 OTP boxes */}
-                    <div
-                        className="flex items-center justify-center gap-2"
-                        onPaste={handlePaste}
-                    >
-                        {digits.map((digit, index) => (
-                            <input
-                                key={index}
-                                ref={(el) => {
-                                    inputRefs.current[index] = el;
-                                }}
-                                type="text"
-                                inputMode="numeric"
-                                autoComplete={
-                                    index === 0 ? "one-time-code" : "off"
-                                }
-                                maxLength={1}
-                                value={digit}
-                                onChange={(e) =>
-                                    handleDigitChange(index, e.target.value)
-                                }
-                                onKeyDown={(e) => handleKeyDown(index, e)}
-                                aria-label={`Digit ${index + 1}`}
-                                className="h-12 w-11 rounded-lg border border-border bg-background text-center text-lg font-semibold text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/30"
-                            />
-                        ))}
-                    </div>
+                    <OtpInput
+                        digits={digits}
+                        onChangeDigits={setDigits}
+                        onErrorClear={() => setError("")}
+                    />
 
                     {/* Dedicated error slot above buttons */}
                     <p
