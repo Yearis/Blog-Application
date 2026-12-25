@@ -146,22 +146,38 @@ export default function ProfileView({
                                         Posts
                                     </span>
                                 </div>
-                                <div>
+
+                                <Link
+                                    href={
+                                        isOwner
+                                            ? "/profile/connections?tab=followers"
+                                            : `/users/${profile.id}/connections?tab=followers`
+                                    }
+                                    className="transition-colors hover:underline"
+                                >
                                     <span className="font-semibold text-foreground">
                                         {displayedFollowers}
                                     </span>{" "}
                                     <span className="text-muted-foreground">
                                         Followers
                                     </span>
-                                </div>
-                                <div>
+                                </Link>
+
+                                <Link
+                                    href={
+                                        isOwner
+                                            ? "/profile/connections?tab=following"
+                                            : `/users/${profile.id}/connections?tab=following`
+                                    }
+                                    className="transition-colors hover:underline"
+                                >
                                     <span className="font-semibold text-foreground">
                                         {profile.followingCount}
                                     </span>{" "}
                                     <span className="text-muted-foreground">
                                         Following
                                     </span>
-                                </div>
+                                </Link>
                             </div>
                         </div>
                     </div>
