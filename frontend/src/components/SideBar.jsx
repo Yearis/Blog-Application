@@ -1,39 +1,49 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
     House,
-    RotateCcwClock,
+    History,
     UsersRound,
     Bookmark,
     Heart,
 } from "lucide-react";
-import Link from "next/link";
+
+const navItems = [
+    { label: "Home", href: "/", icon: House },
+    { label: "Following", href: "/following", icon: UsersRound },
+    { label: "History", href: "/history", icon: History },
+    { label: "Liked", href: "/liked", icon: Heart },
+    { label: "Saved", href: "/saved", icon: Bookmark },
+];
 
 export default function SideBar() {
+    const pathname = usePathname();
+
     return (
-        <div>
-            {/* our recommendations/global */}
-            <Link href={"/"}>
-                <House /> Home
-            </Link>
+        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-56 shrink-0 border-r border-border px-3 py-4 md:block">
+            <nav className="flex flex-col gap-1">
+                {navItems.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = pathname === item.href;
 
-            {/* our personal following feed */}
-            <Link href={""}>
-                <UsersRound /> Following
-            </Link>
-
-            {/* History */}
-            <Link href={""}>
-                <RotateCcwClock /> History
-            </Link>
-
-            {/* Liked */}
-            <Link href="">
-                <Heart className="h-4 w-4" /> Liked
-            </Link>
-
-            {/* Saved */}
-            <Link href="">
-                <Bookmark className="h-4 w-4" /> Saved
-            </Link>
-        </div>
+                    return (
+                        <Link
+                            key={item.href}
+                            href={item.href}
+                            className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                                isActive
+                                    ? "bg-secondary text-foreground"
+                                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                            }`}
+                        >
+                            <Icon className="h-4 w-4 shrink-0" />
+                            <span>{item.label}</span>
+                        </Link>
+                    );
+                })}
+            </nav>
+        </aside>
     );
 }

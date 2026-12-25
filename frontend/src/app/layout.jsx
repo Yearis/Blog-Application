@@ -6,13 +6,13 @@ import SideBar from "@/src/components/SideBar";
 export default function RootLayout({ children }) {
     return (
         <html lang="en">
-            <body>
+            <body className="min-h-screen bg-background text-foreground antialiased">
                 <NavBar />
 
-                <div>
+                <div className="mx-auto flex w-full max-w-7xl">
                     <SideBar />
 
-                    <main>{children}</main>
+                    <main className="min-w-0 flex-1">{children}</main>
                 </div>
             </body>
         </html>

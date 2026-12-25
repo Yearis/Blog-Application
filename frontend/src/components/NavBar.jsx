@@ -1,25 +1,45 @@
 "use client";
+
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import SearchBar from "@/src/components/SearchBar";
 import Notification from "@/src/components/buttons/Notification";
 import Avatar from "@/src/components/buttons/Avatar";
 
-export default function Navbar() {
+export default function NavBar() {
     return (
-        <nav>
-            {/* Logo */}
-            <Link href="/">X</Link>
+        <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+            <nav className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-4">
+                {/* Logo */}
+                <Link
+                    href="/"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
+                >
+                    X
+                </Link>
 
-            <SearchBar />
+                {/* Center search */}
+                <div className="flex flex-1 justify-center px-2">
+                    <SearchBar />
+                </div>
 
-            {/* Buttons */}
-            <div>
-                <Link href="/post">+ Create Post</Link>
+                {/* Right actions */}
+                <div className="flex shrink-0 items-center gap-2">
+                    <Link
+                        href="/post"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                    >
+                        <Plus className="h-4 w-4" />
+                        <span className="hidden sm:inline">Create Post</span>
+                    </Link>
 
-                <Notification />
+                    <Notification />
 
-                <Avatar />
-            </div>
-        </nav>
+                    <Link href="/profile" aria-label="Go to profile">
+                        <Avatar />
+                    </Link>
+                </div>
+            </nav>
+        </header>
     );
 }

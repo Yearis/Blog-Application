@@ -12,7 +12,7 @@ export default function SearchBar() {
 
     const hasQuery = query.trim().length > 0;
 
-    // if focus shifts to another ele but if its still isndie the form then blurr is false
+    // if focus shifts to another ele but if its still inside the form then blur is false
     // if its outside the form then its a blur and button is hidden
     function handleBlur(e) {
         if (!formRef.current?.contains(e.relatedTarget)) setIsBlurred(true);
@@ -25,12 +25,12 @@ export default function SearchBar() {
     }
 
     return (
-        // everything is inside the searchbar
         <form
             ref={formRef}
             onFocus={() => setIsBlurred(false)}
             onBlur={handleBlur}
             onSubmit={handleSubmit}
+            className="relative flex w-full max-w-md items-center"
         >
             <Search className="pointer-events-none absolute left-3 h-4 w-4 text-muted-foreground" />
 
@@ -38,11 +38,19 @@ export default function SearchBar() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search X"
+                className="h-9 w-full rounded-full border border-border bg-secondary/50 pl-9 pr-11 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-ring focus:bg-background focus:outline-none focus:ring-2 focus:ring-ring/30"
             />
 
             {!isBlurred && (
-                <Button type="submit" disabled={!hasQuery}>
-                    <SendHorizonalIcon />
+                <Button
+                    type="submit"
+                    size="icon-xs"
+                    variant="ghost"
+                    disabled={!hasQuery}
+                    aria-label="Search"
+                    className="absolute right-1.5 rounded-full"
+                >
+                    <SendHorizonalIcon className="h-3.5 w-3.5" />
                 </Button>
             )}
         </form>
