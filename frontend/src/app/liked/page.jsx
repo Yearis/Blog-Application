@@ -1,91 +1,35 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import PostCard from "@/src/components/cards/PostCard";
 import CommentCard from "@/src/components/cards/CommentCard";
 import { useAuth } from "@/src/context/AuthContext";
-import { apiFetch } from "@/src/lib/api";
+import { useApiData } from "@/src/hooks/useApiData";
 
-function LikedList() {
+export default function LikedPage() {
     const { currentUser, loading: authLoading } = useAuth();
-
     const [activeTab, setActiveTab] = useState("posts"); // "posts" | "comments"
 
-    const [posts, setPosts] = useState([]);
-    const [postLoading, setPostLoading] = useState(true);
-    const [postError, setPostError] = useState(null);
+    const canFetch = !authLoading && Boolean(currentUser);
 
-    const [comments, setComments] = useState([]);
-    const [commentLoading, setCommentLoading] = useState(true);
-    const [commentError, setCommentError] = useState(null);
+    const {
+        data: posts,
+        loading: postLoading,
+        error: postError,
+    } = useApiData(
+        currentUser ? `/api/users/${currentUser.id}/liked-posts` : null,
+        { initialData: [], enabled: canFetch },
+    );
 
-    useEffect(() => {
-        if (authLoading || !currentUser) return;
-
-        let postCancelled = false;
-        let commentCancelled = false;
-
-        async function fetchPosts() {
-            setPostLoading(true);
-            setPostError(null);
-
-            try {
-                const data = await apiFetch(
-                    `/api/users/${currentUser.id}/liked-posts`,
-                );
-
-                if (!postCancelled) {
-                    setPosts(data);
-                }
-            } catch (err) {
-                if (!postCancelled) {
-                    setPosts([]);
-                    setPostError(err.message || "Failed to load feed.");
-                }
-            } finally {
-                if (!postCancelled) {
-                    setPostLoading(false);
-                }
-            }
-        }
-
-        async function fetchComments() {
-            setCommentLoading(true);
-            setCommentError(null);
-
-            try {
-                const data = await apiFetch(
-                    `/api/users/${currentUser.id}/liked-comments`,
-                );
-
-                if (!commentCancelled) {
-                    setComments(data);
-                }
-            } catch (err) {
-                if (!commentCancelled) {
-                    setComments([]);
-                    setCommentError(err.message || "Failed to load feed.");
-                }
-            } finally {
-                if (!commentCancelled) {
-                    setCommentLoading(false);
-                }
-            }
-        }
-
-        fetchPosts();
-        fetchComments();
-
-        return () => {
-            postCancelled = true;
-            commentCancelled = true;
-        };
-    }, [currentUser, authLoading]);
-
-    const loading =
-        authLoading || (activeTab === "posts" ? postLoading : commentLoading);
-    const error = activeTab === "posts" ? postError : commentError;
+    const {
+        data: comments,
+        loading: commentLoading,
+        error: commentError,
+    } = useApiData(
+        currentUser ? `/api/users/${currentUser.id}/liked-comments` : null,
+        { initialData: [], enabled: canFetch },
+    );
 
     if (!authLoading && !currentUser) {
         return (
@@ -102,6 +46,10 @@ function LikedList() {
             </section>
         );
     }
+
+    const loading =
+        authLoading || (activeTab === "posts" ? postLoading : commentLoading);
+    const error = activeTab === "posts" ? postError : commentError;
 
     return (
         <section className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6">
@@ -199,8 +147,4 @@ function LikedList() {
             )}
         </section>
     );
-}
-
-export default function LikedPage() {
-    return <LikedList />;
 }

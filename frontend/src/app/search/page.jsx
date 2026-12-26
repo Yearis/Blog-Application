@@ -1,13 +1,13 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PostCard from "@/src/components/cards/PostCard";
 import { useAuth } from "@/src/context/AuthContext";
-import { apiFetch } from "@/src/lib/api";
+import { useApiData } from "@/src/hooks/useApiData";
 
 function SearchResultsContent() {
     const searchParams = useSearchParams();
@@ -15,79 +15,27 @@ function SearchResultsContent() {
     const trimmedQuery = query.trim();
 
     const { currentUser } = useAuth();
-
     const [activeTab, setActiveTab] = useState("posts"); // "posts" | "users"
 
-    const [posts, setPosts] = useState([]);
-    const [postLoading, setPostLoading] = useState(true);
-    const [postError, setPostError] = useState(null);
+    const encodedQuery = encodeURIComponent(trimmedQuery);
 
-    const [users, setUsers] = useState([]);
-    const [userLoading, setUserLoading] = useState(true);
-    const [userError, setUserError] = useState(null);
+    const {
+        data: posts,
+        loading: postLoading,
+        error: postError,
+    } = useApiData(
+        trimmedQuery ? `/api/posts/search?title=${encodedQuery}` : null,
+        { initialData: [], enabled: Boolean(trimmedQuery) },
+    );
 
-    useEffect(() => {
-        if (!trimmedQuery) return;
-
-        let postCancelled = false;
-        let userCancelled = false;
-
-        async function fetchPosts() {
-            setPostLoading(true);
-            setPostError(null);
-
-            try {
-                const data = await apiFetch(
-                    `/api/posts/search?title=${encodeURIComponent(trimmedQuery)}`,
-                );
-
-                if (!postCancelled) {
-                    setPosts(data);
-                }
-            } catch (err) {
-                if (!postCancelled) {
-                    setPosts([]);
-                    setPostError(err.message || "Failed to search posts.");
-                }
-            } finally {
-                if (!postCancelled) {
-                    setPostLoading(false);
-                }
-            }
-        }
-
-        async function fetchUsers() {
-            setUserLoading(true);
-            setUserError(null);
-
-            try {
-                const data = await apiFetch(
-                    `/api/users/search?username=${encodeURIComponent(trimmedQuery)}`,
-                );
-
-                if (!userCancelled) {
-                    setUsers(data);
-                }
-            } catch (err) {
-                if (!userCancelled) {
-                    setUsers([]);
-                    setUserError(err.message || "Failed to search users.");
-                }
-            } finally {
-                if (!userCancelled) {
-                    setUserLoading(false);
-                }
-            }
-        }
-
-        fetchPosts();
-        fetchUsers();
-
-        return () => {
-            postCancelled = true;
-            userCancelled = true;
-        };
-    }, [trimmedQuery]);
+    const {
+        data: users,
+        loading: userLoading,
+        error: userError,
+    } = useApiData(
+        trimmedQuery ? `/api/users/search?username=${encodedQuery}` : null,
+        { initialData: [], enabled: Boolean(trimmedQuery) },
+    );
 
     const loading = activeTab === "posts" ? postLoading : userLoading;
     const error = activeTab === "posts" ? postError : userError;
@@ -111,7 +59,6 @@ function SearchResultsContent() {
                 <h1 className="text-2xl font-semibold tracking-tight text-foreground">
                     Search results
                 </h1>
-
                 <p className="text-sm text-muted-foreground">
                     Showing results for{" "}
                     <span className="font-medium text-foreground">
@@ -133,7 +80,6 @@ function SearchResultsContent() {
                 >
                     Posts
                 </Button>
-
                 <Button
                     type="button"
                     variant="ghost"
@@ -200,7 +146,6 @@ function SearchResultsContent() {
                                         <UserRound className="h-4 w-4" />
                                     )}
                                 </div>
-
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-semibold text-foreground">
                                         {user.username}
