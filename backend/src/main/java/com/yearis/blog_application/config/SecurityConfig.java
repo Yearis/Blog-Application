@@ -86,6 +86,9 @@ public class SecurityConfig {
                         // authentication login/register
                         .requestMatchers("/api/auth/**").permitAll()
 
+                        // current user is authenticated
+                        .requestMatchers(HttpMethod.GET, "/api/users/me").authenticated()
+
                         // search for a users profile and see his created posts
                         .requestMatchers(HttpMethod.GET, "/api/users/search",
                                 "/api/users/*", "/api/users/*/posts").permitAll()

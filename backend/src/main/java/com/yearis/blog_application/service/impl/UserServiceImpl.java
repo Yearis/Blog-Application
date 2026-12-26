@@ -8,6 +8,7 @@ import com.yearis.blog_application.payload.request.PasswordChangeRequest;
 import com.yearis.blog_application.payload.request.RoleUpdateRequest;
 import com.yearis.blog_application.payload.request.UserUpdateRequest;
 import com.yearis.blog_application.payload.request.VerificationRequest;
+import com.yearis.blog_application.payload.response.CurrentUserResponse;
 import com.yearis.blog_application.payload.response.UserProfileResponse;
 import com.yearis.blog_application.payload.response.UserUpdateResponse;
 import com.yearis.blog_application.repository.FollowRepository;
@@ -45,6 +46,26 @@ public class UserServiceImpl implements UserService {
 
         return userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+    }
+
+    /// R: Read
+    
+    // Get current user
+    @Override
+    @Transactional
+    public CurrentUserResponse getCurrentUser() {
+
+        User currentUser = currentUser();
+
+        CurrentUserResponse response = userMapper.mapToCurrentUserResponse(currentUser);
+
+        // fetch users followers
+        response.setFollowersCount(followRepository.countFollowersByUserId(currentUser.getId()));
+
+        // fetch users following
+        response.setFollowingCount(followRepository.countFollowingByUserId(currentUser.getId()));
+
+        return response;
     }
 
     /// U: Update

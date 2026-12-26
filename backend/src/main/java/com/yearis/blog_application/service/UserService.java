@@ -3,6 +3,7 @@ package com.yearis.blog_application.service;
 import com.yearis.blog_application.payload.request.PasswordChangeRequest;
 import com.yearis.blog_application.payload.request.RoleUpdateRequest;
 import com.yearis.blog_application.payload.request.UserUpdateRequest;
+import com.yearis.blog_application.payload.response.CurrentUserResponse;
 import com.yearis.blog_application.payload.response.UserProfileResponse;
 import com.yearis.blog_application.payload.response.UserUpdateResponse;
 
@@ -31,4 +32,6 @@ public interface UserService {
     void restoreUser(Long id);
 
     String updateUserRole(RoleUpdateRequest request);
+
+    CurrentUserResponse getCurrentUser();
 }

@@ -4,10 +4,7 @@ import com.yearis.blog_application.payload.request.EmailUpdateRequest;
 import com.yearis.blog_application.payload.request.VerificationRequest;
 import com.yearis.blog_application.payload.request.PasswordChangeRequest;
 import com.yearis.blog_application.payload.request.UserUpdateRequest;
-import com.yearis.blog_application.payload.response.CommentResponse;
-import com.yearis.blog_application.payload.response.PostResponse;
-import com.yearis.blog_application.payload.response.UserProfileResponse;
-import com.yearis.blog_application.payload.response.UserUpdateResponse;
+import com.yearis.blog_application.payload.response.*;
 import com.yearis.blog_application.service.CommentService;
 import com.yearis.blog_application.service.PostService;
 import com.yearis.blog_application.service.UserService;
@@ -33,6 +30,18 @@ public class UserController {
     private final CommentService commentService;
 
     /// --- CRUD Operations ---
+
+    /// R: Read
+
+    // get current user
+    @Operation(summary = "Get current user", description = "Get the profile and roles of the currently authenticated user")
+    @GetMapping("/me")
+    public ResponseEntity<CurrentUserResponse> getCurrentUser() {
+
+        CurrentUserResponse response = userService.getCurrentUser();
+
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
 
     /// U: Update
 

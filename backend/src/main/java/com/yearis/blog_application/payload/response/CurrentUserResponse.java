@@ -1,0 +1,28 @@
+package com.yearis.blog_application.payload.response;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+import java.util.Set;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class CurrentUserResponse {
+
+    private Long id;
+    private String username;
+    private String email;
+    private String about;
+    private LocalDateTime joinedDate;
+
+    @JsonProperty("isEmailVerified")
+    private boolean isEmailVerified;
+
+    private Set<String> roles;
+    private long followersCount;
+    private long followingCount;
+}
