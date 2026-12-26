@@ -25,4 +25,7 @@ public class CurrentUserResponse {
     private Set<String> roles;
     private long followersCount;
     private long followingCount;
+
+    private boolean postsVisible;
+    private boolean commentsVisible;
 }

@@ -199,4 +199,22 @@ public class UserController {
 
         return new ResponseEntity<>(comments, HttpStatus.OK);
     }
+
+    @Operation(summary = "Toggle posts visibility", description = "Hide or show the current user's posts on their profile")
+    @PatchMapping("/visibility/posts")
+    public ResponseEntity<String> togglePostsVisibility() {
+
+        userService.togglePostsVisibility();
+
+        return new ResponseEntity<>("Success", HttpStatus.OK);
+    }
+
+    @Operation(summary = "Toggle comments visibility", description = "Hide or show the current user's comments on their profile")
+    @PatchMapping("/visibility/comments")
+    public ResponseEntity<String> toggleCommentsVisibility() {
+
+        userService.toggleCommentsVisibility();
+
+        return new ResponseEntity<>("Success", HttpStatus.OK);
+    }
 }

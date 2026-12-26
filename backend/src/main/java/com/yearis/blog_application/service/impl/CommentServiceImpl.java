@@ -307,15 +307,40 @@ public class CommentServiceImpl implements CommentService {
     @Transactional(readOnly = true)
     public List<CommentResponse> getCommentsByUserId(Long userId, int pageNo, int pageSize) {
 
-        // we get the current user
-        User currentUser = currentUser();
-
-        // here we check if our current user's id is same as what's being passed in the methods
-        // as comments are not public but private
-        if (!currentUser.getId().equals(userId)) {
-
+        /// OLD LOGIC
+        /*
+            // we get the current user
+            User currentUser = currentUser();
+            
+            // here we check if our current user's id is same as what's being passed in the methods
+            // as comments are not public but private
+            if (!currentUser.getId().equals(userId)) {
+                
             throw new UnAuthenticatedException("Unauthorized access");
+            }
+        */
+       
+        /// NEW LOGIC
+        // get the user who's comments we wanna see
+        User targetUser = userRepository.findById(userId)
+                    .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
+
+        // this is so that if the one requesting is an admin they should be allowed to see
+        User viewer = getAuthenticatedUser().orElse(null);
+
+        if (!targetUser.isCommentsVisible()) {
+            boolean isOwner = viewer != null && viewer.getId().equals(targetUser.getId());
+
+            boolean isAdmin = viewer != null && viewer.getRoles().stream()
+                .anyMatch(r -> r.getName().equals("ROLE_ADMIN") || r.getName().equals("ROLE_SUPER_ADMIN"));
+
+            // if neither owner nor admin then u have no permission to see
+            if (!isOwner && !isAdmin) {
+                return List.of();
+            }
         }
+
+        // SAME AS BEFOR
 
         // sorting and breaking the comments into pages
         Sort sort = Sort.by("createdDate").descending();
@@ -326,7 +351,7 @@ public class CommentServiceImpl implements CommentService {
         Page<Comment> userComments = commentRepository.findByAuthorId(userId, pageable);
 
         return userComments.stream()
-                .map(comment -> toCommentResponse(comment, currentUser))
+                .map(comment -> toCommentResponse(comment, viewer))
                 .collect(Collectors.toList());
     }
 

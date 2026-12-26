@@ -23,4 +23,7 @@ public class UserProfileResponse {
 
     @JsonProperty("isMuted")
     private boolean isMuted;
+
+    private boolean postsVisible;
+    private boolean commentsVisible;
 }

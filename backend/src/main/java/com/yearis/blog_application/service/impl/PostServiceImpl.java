@@ -264,6 +264,26 @@ public class PostServiceImpl implements PostService {
     @Transactional(readOnly = true)
     public List<PostResponse> findPostByUserId(Long userId, int pageNo, int pageSize) {
 
+        // get the user who's posts we wanna see
+        User targetUser = userRepository.findById(userId)
+                    .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
+
+        // this is so that if the one requesting is an admin they should be allowed to see
+        User viewer = getAuthenticatedUser().orElse(null);
+
+        if (!targetUser.isPostsVisible()) {
+            // one should be able to see their own posts
+            boolean isOwner = viewer != null && viewer.getId().equals(targetUser.getId());
+
+            boolean isAdmin = viewer != null && viewer.getRoles().stream()
+                .anyMatch(r -> r.getName().equals("ROLE_ADMIN") || r.getName().equals("ROLE_SUPER_ADMIN"));
+
+            // if neither owner nor admin then u have no permission to see
+            if (!isOwner && !isAdmin) {
+                return List.of();
+            }
+        }
+
         // in this method we don't check if our current user is same as the userId user
         // as a users posts are public
         // the user doesn't even have to be logged in for this method
@@ -275,8 +295,7 @@ public class PostServiceImpl implements PostService {
 
         // now we find the posts created by our currentUser
         Page<Post> userPosts = postRepository.findByAuthorId(userId, pageable);
-
-        User viewer = getAuthenticatedUser().orElse(null);
+        
         return userPosts.stream()
                 .map(post -> toPostResponse(post, viewer))
                 .collect(Collectors.toList());

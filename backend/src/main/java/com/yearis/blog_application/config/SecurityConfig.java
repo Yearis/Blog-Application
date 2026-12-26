@@ -97,12 +97,15 @@ public class SecurityConfig {
                         // current user is authenticated
                         .requestMatchers(HttpMethod.GET, "/api/users/me").authenticated()
 
-                        // search for a users profile and see his created posts
+                        // search for a users profile and see his created posts if visible
                         .requestMatchers(HttpMethod.GET, "/api/users/search",
                                 "/api/users/*", "/api/users/*/posts").permitAll()
 
                         // this for reading posts or comments only
                         .requestMatchers(HttpMethod.GET, "/api/posts/**").permitAll()
+
+                        // search for user profile and see their comments if visible
+                        .requestMatchers(HttpMethod.GET, "/api/users/*/comments").permitAll()
 
                         // public feed
                         .requestMatchers(HttpMethod.GET, "/api/feed/global").permitAll()

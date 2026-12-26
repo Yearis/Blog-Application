@@ -364,4 +364,26 @@ public class UserServiceImpl implements UserService {
 
         return "Role updated successfully. Active sessions invalidated.";
     }
+
+    @Override
+    @Transactional
+    public void togglePostsVisibility() {
+
+        User currentUser = currentUser();
+
+        currentUser.setPostsVisible(!currentUser.isPostsVisible());
+
+        userRepository.save(currentUser);
+    }
+
+    @Override
+    @Transactional
+    public void toggleCommentsVisibility() {
+
+        User currentUser = currentUser();
+
+        currentUser.setCommentsVisible(!currentUser.isCommentsVisible());
+
+        userRepository.save(currentUser);
+    }
 }

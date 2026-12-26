@@ -15,7 +15,10 @@ CREATE TABLE IF NOT EXISTS users (
     joined_date DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6),
     is_deleted BIT(1) DEFAULT 0,
     is_banned BIT(1) DEFAULT 0,
-    is_email_verified BIT(1) DEFAULT 0
+    is_email_verified BIT(1) DEFAULT 0,
+    posts_visible BIT(1) DEFAULT 1,
+    comments_visible BIT(1) DEFAULT 1,
+    is_visible BIT(1) DEFAULT 1,
 )AUTO_INCREMENT = 10001;
 
 -- Our Connector Table

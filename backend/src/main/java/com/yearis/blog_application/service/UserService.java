@@ -34,4 +34,8 @@ public interface UserService {
     String updateUserRole(RoleUpdateRequest request);
 
     CurrentUserResponse getCurrentUser();
+
+    void togglePostsVisibility();
+
+    void toggleCommentsVisibility();
 }

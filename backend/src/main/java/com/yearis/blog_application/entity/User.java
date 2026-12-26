@@ -52,6 +52,14 @@ public class User {
     @Builder.Default
     private boolean isEmailVerified = false;
 
+    @Builder.Default
+    @Column(name = "posts_visible", nullable = false)
+    private boolean postsVisible = true;
+
+    @Builder.Default
+    @Column(name = "comments_visible", nullable = false)
+    private boolean commentsVisible = true;
+
     // this is for relationship to user from role
 
     // Relationship: Many users -> Many roles
