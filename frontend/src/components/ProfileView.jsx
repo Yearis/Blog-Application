@@ -32,7 +32,17 @@ function formatAccountAge(joinedDate) {
     return relative ? relative.replace(" ago", "") : "—";
 }
 
-export default function ProfileView({ profile, posts = [], comments = [] }) {
+export default function ProfileView({
+    profile,
+    posts = [],
+    comments = [],
+    hasMorePosts = false,
+    postsLoadingMore = false,
+    onLoadMorePosts = null,
+    hasMoreComments = false,
+    commentsLoadingMore = false,
+    onLoadMoreComments = null,
+}) {
     const router = useRouter();
     const queryClient = useQueryClient();
     const { currentUser } = useAuth();
@@ -381,14 +391,32 @@ export default function ProfileView({ profile, posts = [], comments = [] }) {
                             No posts yet.
                         </p>
                     ) : (
-                        posts.map((post) => (
-                            <PostCard
-                                key={post.id}
-                                post={post}
-                                currentUser={currentUser}
-                                isFullView={false}
-                            />
-                        ))
+                        <>
+                            {posts.map((post) => (
+                                <PostCard
+                                    key={post.id}
+                                    post={post}
+                                    currentUser={currentUser}
+                                    isFullView={false}
+                                />
+                            ))}
+
+                            {hasMorePosts && onLoadMorePosts && (
+                                <div className="flex justify-center pt-2">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={onLoadMorePosts}
+                                        disabled={postsLoadingMore}
+                                        className="rounded-full px-6"
+                                    >
+                                        {postsLoadingMore
+                                            ? "Loading..."
+                                            : "Load more"}
+                                    </Button>
+                                </div>
+                            )}
+                        </>
                     )}
                 </div>
             )}
@@ -400,29 +428,47 @@ export default function ProfileView({ profile, posts = [], comments = [] }) {
                             No comments yet.
                         </p>
                     ) : (
-                        comments.map((comment) => (
-                            <Link
-                                key={comment.id}
-                                href={`/post/${comment.postId}#comments`}
-                                className="rounded-xl border border-border bg-card p-4 shadow-sm transition-colors hover:bg-muted/40"
-                            >
-                                <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                                    <span>
-                                        Commented{" "}
-                                        {formatRelativeTime(
-                                            comment.createdDate,
-                                        )}
-                                    </span>
-                                    <span className="inline-flex items-center gap-1">
-                                        <ArrowBigUp className="h-3.5 w-3.5" />
-                                        {comment.likes}
-                                    </span>
+                        <>
+                            {comments.map((comment) => (
+                                <Link
+                                    key={comment.id}
+                                    href={`/post/${comment.postId}#comments`}
+                                    className="rounded-xl border border-border bg-card p-4 shadow-sm transition-colors hover:bg-muted/40"
+                                >
+                                    <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                                        <span>
+                                            Commented{" "}
+                                            {formatRelativeTime(
+                                                comment.createdDate,
+                                            )}
+                                        </span>
+                                        <span className="inline-flex items-center gap-1">
+                                            <ArrowBigUp className="h-3.5 w-3.5" />
+                                            {comment.likes}
+                                        </span>
+                                    </div>
+                                    <p className="line-clamp-3 whitespace-pre-line text-sm text-foreground/90">
+                                        {comment.body}
+                                    </p>
+                                </Link>
+                            ))}
+
+                            {hasMoreComments && onLoadMoreComments && (
+                                <div className="flex justify-center pt-2">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={onLoadMoreComments}
+                                        disabled={commentsLoadingMore}
+                                        className="rounded-full px-6"
+                                    >
+                                        {commentsLoadingMore
+                                            ? "Loading..."
+                                            : "Load more"}
+                                    </Button>
                                 </div>
-                                <p className="line-clamp-3 whitespace-pre-line text-sm text-foreground/90">
-                                    {comment.body}
-                                </p>
-                            </Link>
-                        ))
+                            )}
+                        </>
                     )}
                 </div>
             )}

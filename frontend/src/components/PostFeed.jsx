@@ -2,6 +2,7 @@
 
 import PostCard from "@/src/components/cards/PostCard";
 import { Button } from "@/components/ui/button";
+import { useEffect, useRef } from "react";
 
 export default function PostFeed({
     title = "",
@@ -9,11 +10,40 @@ export default function PostFeed({
     posts = [],
     currentUser = null,
     loading = false,
+    loadingMore = false,
     error = "",
     emptyMessage = "No posts to show yet.",
     hasMore = false,
     onLoadMore = null,
 }) {
+    const sentinelRef = useRef(null);
+
+    useEffect(() => {
+        if (
+            !hasMore ||
+            !onLoadMore ||
+            loading ||
+            loadingMore ||
+            !sentinelRef.current
+        )
+            return;
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0]?.isIntersecting && !loadingMore) {
+                    onLoadMore();
+                }
+            },
+            { rootMargin: "200px" },
+        );
+
+        observer.observe(sentinelRef.current);
+
+        return () => {
+            observer.disconnect();
+        };
+    }, [hasMore, onLoadMore, loading, loadingMore]);
+
     return (
         <section className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6">
             {(title || description) && (
@@ -66,14 +96,16 @@ export default function PostFeed({
             )}
 
             {!loading && hasMore && onLoadMore && (
-                <div className="flex justify-center pt-2">
+                <div className="flex flex-col items-center gap-2 pt-2">
+                    <div ref={sentinelRef} className="h-4 w-full" />
                     <Button
                         type="button"
                         variant="outline"
                         onClick={onLoadMore}
+                        disabled={loadingMore}
                         className="rounded-full px-6"
                     >
-                        Load more
+                        {loadingMore ? "Loading..." : "Load more"}
                     </Button>
                 </div>
             )}

@@ -13,12 +13,24 @@ export default function FollowListView({
     following = [],
     loading = false,
     error = "",
+    hasMoreFollowers = false,
+    followersLoadingMore = false,
+    onLoadMoreFollowers = null,
+    hasMoreFollowing = false,
+    followingLoadingMore = false,
+    onLoadMoreFollowing = null,
 }) {
     const normalizedInitial =
         initialTab === "following" ? "following" : "followers";
     const [activeTab, setActiveTab] = useState(normalizedInitial);
 
     const activeList = activeTab === "followers" ? followers : following;
+    const hasMore =
+        activeTab === "followers" ? hasMoreFollowers : hasMoreFollowing;
+    const loadingMore =
+        activeTab === "followers" ? followersLoadingMore : followingLoadingMore;
+    const onLoadMore =
+        activeTab === "followers" ? onLoadMoreFollowers : onLoadMoreFollowing;
 
     return (
         <section className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6">
@@ -120,6 +132,20 @@ export default function FollowListView({
                             </div>
                         </Link>
                     ))}
+
+                    {hasMore && onLoadMore && (
+                        <div className="flex justify-center pt-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={onLoadMore}
+                                disabled={loadingMore}
+                                className="rounded-full px-6"
+                            >
+                                {loadingMore ? "Loading..." : "Load more"}
+                            </Button>
+                        </div>
+                    )}
                 </div>
             )}
         </section>

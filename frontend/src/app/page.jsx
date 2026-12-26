@@ -2,7 +2,7 @@
 
 import PostFeed from "@/src/components/PostFeed";
 import { useAuth } from "@/src/context/AuthContext";
-import { useApiData } from "@/src/hooks/useApiData";
+import { useInfiniteApiData } from "@/src/hooks/useInfiniteApiData";
 
 export default function HomePage() {
     const { currentUser, loading: authLoading } = useAuth();
@@ -14,9 +14,12 @@ export default function HomePage() {
     const {
         data: posts,
         loading: feedLoading,
+        loadingMore,
         error: feedError,
-    } = useApiData(path, {
-        initialData: [],
+        hasMore,
+        loadMore,
+    } = useInfiniteApiData(path, {
+        pageSize: 10,
         enabled: !authLoading,
     });
 
@@ -26,7 +29,10 @@ export default function HomePage() {
             posts={posts}
             currentUser={currentUser}
             loading={authLoading || feedLoading}
+            loadingMore={loadingMore}
             error={feedError}
+            hasMore={hasMore}
+            onLoadMore={loadMore}
             emptyMessage="No posts in your feed yet."
         />
     );

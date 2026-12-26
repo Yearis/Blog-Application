@@ -2,12 +2,11 @@
 
 import { use } from "react";
 import ProfileView from "@/src/components/ProfileView";
-import { useAuth } from "@/src/context/AuthContext";
 import { useApiData } from "@/src/hooks/useApiData";
+import { useInfiniteApiData } from "@/src/hooks/useInfiniteApiData";
 
 export default function UserProfilePage({ params }) {
     const { id } = use(params);
-    const { currentUser } = useAuth();
 
     const {
         data: profile,
@@ -15,12 +14,22 @@ export default function UserProfilePage({ params }) {
         error: profileError,
     } = useApiData(`/api/users/${id}`, { initialData: null });
 
-    const { data: posts } = useApiData(`/api/users/${id}/posts`, {
-        initialData: [],
+    const {
+        data: posts,
+        loadingMore: postsLoadingMore,
+        hasMore: hasMorePosts,
+        loadMore: loadMorePosts,
+    } = useInfiniteApiData(`/api/users/${id}/posts`, {
+        pageSize: 10,
     });
 
-    const { data: comments } = useApiData(`/api/users/${id}/comments`, {
-        initialData: [],
+    const {
+        data: comments,
+        loadingMore: commentsLoadingMore,
+        hasMore: hasMoreComments,
+        loadMore: loadMoreComments,
+    } = useInfiniteApiData(`/api/users/${id}/comments`, {
+        pageSize: 10,
     });
 
     if (profileLoading) {
@@ -45,9 +54,14 @@ export default function UserProfilePage({ params }) {
     return (
         <ProfileView
             profile={profile}
-            currentUser={currentUser}
-            posts={posts ?? []}
-            comments={comments ?? []}
+            posts={posts}
+            comments={comments}
+            hasMorePosts={hasMorePosts}
+            postsLoadingMore={postsLoadingMore}
+            onLoadMorePosts={loadMorePosts}
+            hasMoreComments={hasMoreComments}
+            commentsLoadingMore={commentsLoadingMore}
+            onLoadMoreComments={loadMoreComments}
         />
     );
 }

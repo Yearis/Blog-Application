@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import FollowListView from "@/src/components/FollowListView";
-import { useApiData } from "@/src/hooks/useApiData";
+import { useInfiniteApiData } from "@/src/hooks/useInfiniteApiData";
 import { useAuth } from "@/src/context/AuthContext";
 
 function ConnectionsContent() {
@@ -17,20 +17,32 @@ function ConnectionsContent() {
     const {
         data: followers,
         loading: followersLoading,
+        loadingMore: followersLoadingMore,
         error: followersError,
-    } = useApiData(`/api/users/${targetUserId}/followers`, {
-        initialData: [],
-        enabled: Boolean(currentUser && targetUserId),
-    });
+        hasMore: hasMoreFollowers,
+        loadMore: loadMoreFollowers,
+    } = useInfiniteApiData(
+        targetUserId ? `/api/users/${targetUserId}/followers` : null,
+        {
+            pageSize: 10,
+            enabled: Boolean(currentUser && targetUserId),
+        },
+    );
 
     const {
         data: following,
         loading: followingLoading,
+        loadingMore: followingLoadingMore,
         error: followingError,
-    } = useApiData(`/api/users/${targetUserId}/following`, {
-        initialData: [],
-        enabled: Boolean(currentUser && targetUserId),
-    });
+        hasMore: hasMoreFollowing,
+        loadMore: loadMoreFollowing,
+    } = useInfiniteApiData(
+        targetUserId ? `/api/users/${targetUserId}/following` : null,
+        {
+            pageSize: 10,
+            enabled: Boolean(currentUser && targetUserId),
+        },
+    );
 
     const backHref = targetUserId ? `/profile/${targetUserId}` : "/";
 
@@ -42,6 +54,12 @@ function ConnectionsContent() {
             following={following}
             loading={followersLoading || followingLoading}
             error={followersError || followingError}
+            hasMoreFollowers={hasMoreFollowers}
+            followersLoadingMore={followersLoadingMore}
+            onLoadMoreFollowers={loadMoreFollowers}
+            hasMoreFollowing={hasMoreFollowing}
+            followingLoadingMore={followingLoadingMore}
+            onLoadMoreFollowing={loadMoreFollowing}
         />
     );
 }

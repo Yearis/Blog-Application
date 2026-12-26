@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import PostCard from "@/src/components/cards/PostCard";
 import CommentCard from "@/src/components/cards/CommentCard";
 import { useAuth } from "@/src/context/AuthContext";
-import { useApiData } from "@/src/hooks/useApiData";
+import { useInfiniteApiData } from "@/src/hooks/useInfiniteApiData";
 
 export default function SavedPage() {
     const { currentUser, loading: authLoading } = useAuth();
@@ -16,19 +16,25 @@ export default function SavedPage() {
     const {
         data: posts,
         loading: postLoading,
+        loadingMore: postsLoadingMore,
         error: postError,
-    } = useApiData(
+        hasMore: hasMorePosts,
+        loadMore: loadMorePosts,
+    } = useInfiniteApiData(
         currentUser ? `/api/users/${currentUser.id}/saved-posts` : null,
-        { initialData: [], enabled: canFetch },
+        { pageSize: 10, enabled: canFetch },
     );
 
     const {
         data: comments,
         loading: commentLoading,
+        loadingMore: commentsLoadingMore,
         error: commentError,
-    } = useApiData(
+        hasMore: hasMoreComments,
+        loadMore: loadMoreComments,
+    } = useInfiniteApiData(
         currentUser ? `/api/users/${currentUser.id}/saved-comments` : null,
-        { initialData: [], enabled: canFetch },
+        { pageSize: 10, enabled: canFetch },
     );
 
     if (!authLoading && !currentUser) {
@@ -111,14 +117,32 @@ export default function SavedPage() {
                             No saved posts yet.
                         </div>
                     ) : (
-                        posts.map((post) => (
-                            <PostCard
-                                key={post.id}
-                                post={post}
-                                currentUser={currentUser}
-                                isFullView={false}
-                            />
-                        ))
+                        <>
+                            {posts.map((post) => (
+                                <PostCard
+                                    key={post.id}
+                                    post={post}
+                                    currentUser={currentUser}
+                                    isFullView={false}
+                                />
+                            ))}
+
+                            {hasMorePosts && (
+                                <div className="flex justify-center pt-2">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={loadMorePosts}
+                                        disabled={postsLoadingMore}
+                                        className="rounded-full px-6"
+                                    >
+                                        {postsLoadingMore
+                                            ? "Loading..."
+                                            : "Load more"}
+                                    </Button>
+                                </div>
+                            )}
+                        </>
                     )}
                 </div>
             )}
@@ -130,17 +154,35 @@ export default function SavedPage() {
                             No saved comments yet.
                         </div>
                     ) : (
-                        comments.map((comment) => (
-                            <div
-                                key={comment.id}
-                                className="rounded-xl border border-border bg-card p-4 shadow-sm"
-                            >
-                                <CommentCard
-                                    comment={comment}
-                                    currentUser={currentUser}
-                                />
-                            </div>
-                        ))
+                        <>
+                            {comments.map((comment) => (
+                                <div
+                                    key={comment.id}
+                                    className="rounded-xl border border-border bg-card p-4 shadow-sm"
+                                >
+                                    <CommentCard
+                                        comment={comment}
+                                        currentUser={currentUser}
+                                    />
+                                </div>
+                            ))}
+
+                            {hasMoreComments && (
+                                <div className="flex justify-center pt-2">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={loadMoreComments}
+                                        disabled={commentsLoadingMore}
+                                        className="rounded-full px-6"
+                                    >
+                                        {commentsLoadingMore
+                                            ? "Loading..."
+                                            : "Load more"}
+                                    </Button>
+                                </div>
+                            )}
+                        </>
                     )}
                 </div>
             )}

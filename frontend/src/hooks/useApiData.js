@@ -3,7 +3,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/src/lib/api";
 
-
 export function useApiData(path, { initialData = null, enabled = true } = {}) {
     const isEnabled = Boolean(enabled && path);
 

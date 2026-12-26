@@ -2,7 +2,7 @@
 
 import PostFeed from "@/src/components/PostFeed";
 import { useAuth } from "@/src/context/AuthContext";
-import { useApiData } from "@/src/hooks/useApiData";
+import { useInfiniteApiData } from "@/src/hooks/useInfiniteApiData";
 
 export default function FollowingPage() {
     const { currentUser, loading: authLoading } = useAuth();
@@ -10,9 +10,12 @@ export default function FollowingPage() {
     const {
         data: posts,
         loading: feedLoading,
+        loadingMore,
         error: feedError,
-    } = useApiData("/api/feed/personal", {
-        initialData: [],
+        hasMore,
+        loadMore,
+    } = useInfiniteApiData("/api/feed/personal", {
+        pageSize: 10,
         enabled: !authLoading && Boolean(currentUser),
     });
 
@@ -36,7 +39,10 @@ export default function FollowingPage() {
             posts={posts}
             currentUser={currentUser}
             loading={authLoading || feedLoading}
+            loadingMore={loadingMore}
             error={feedError}
+            hasMore={hasMore}
+            onLoadMore={loadMore}
             emptyMessage="Follow people to see their posts here."
         />
     );
