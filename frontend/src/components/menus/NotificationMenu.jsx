@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { ArrowRight, Bell } from "lucide-react";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -8,12 +10,13 @@ import {
     DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
-    // DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { ArrowRight, Bell } from "lucide-react";
-import Link from "next/link";
+import { formatRelativeTime } from "@/src/lib/formatDate";
+import { useNotif } from "@/src/components/providers/NotificationProvider";
 
 export default function NotificationMenu({ trigger, notifications = [] }) {
+    const { markAsRead } = useNotif();
+
     const recentNotifications = [...notifications]
         .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
         .slice(0, 5);
@@ -24,35 +27,59 @@ export default function NotificationMenu({ trigger, notifications = [] }) {
 
             <DropdownMenuContent
                 align="end"
-                className="w-64! sm:w-72! max-w-[calc(100vw-2rem)] px-3 py-2"
+                className="w-72! sm:w-80! max-w-[calc(100vw-2rem)] p-0"
             >
                 <DropdownMenuGroup>
-                    <DropdownMenuLabel className="p-0 text-sm font-medium text-foreground">
+                    <DropdownMenuLabel className="px-3 py-2 text-sm font-medium text-foreground">
                         Notifications
                     </DropdownMenuLabel>
                 </DropdownMenuGroup>
 
                 <DropdownMenuSeparator />
 
-                {/* here we render few recent notifications, which will live in a context*/}
                 {recentNotifications.length > 0 ? (
-                    // render recent notifs
-                    recentNotifications.map((item) => (
-                        <DropdownMenuItem
-                            key={item.id}
-                            // render={
-                            //     <Link href={item.href ?? "/notifications"} />
-                            // }
-                        >
-                            {/* dummy strcuture */}
-                            <div className="flex flex-col">
-                                <span className="text-sm">{item.message}</span>
-                                <span className="text-xs text-muted-foreground">
-                                    {item.timeAgo}
-                                </span>
-                            </div>
-                        </DropdownMenuItem>
-                    ))
+                    recentNotifications.map((item) => {
+                        const isUnread = !item.isRead;
+                        const href =
+                            item.type === "FOLLOW" && item.senderId
+                                ? `/profile/${item.senderId}`
+                                : item.targetId
+                                  ? `/post/${item.targetId}`
+                                  : "/notifications";
+
+                        return (
+                            <DropdownMenuItem
+                                key={item.id}
+                                render={<Link href={href} />}
+                                onClick={() => {
+                                    if (isUnread) markAsRead(item.id);
+                                }}
+                                className={`px-3 py-2.5 ${
+                                    isUnread ? "bg-primary/5" : ""
+                                }`}
+                            >
+                                <div className="flex w-full items-start gap-2">
+                                    {isUnread && (
+                                        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
+                                    )}
+                                    <div className="flex min-w-0 flex-1 flex-col">
+                                        <span
+                                            className={`line-clamp-2 text-sm ${
+                                                isUnread
+                                                    ? "font-medium text-foreground"
+                                                    : "text-foreground/80"
+                                            }`}
+                                        >
+                                            {item.message}
+                                        </span>
+                                        <span className="text-xs text-muted-foreground">
+                                            {formatRelativeTime(item.createdAt)}
+                                        </span>
+                                    </div>
+                                </div>
+                            </DropdownMenuItem>
+                        );
+                    })
                 ) : (
                     <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
                         <Bell
@@ -63,20 +90,20 @@ export default function NotificationMenu({ trigger, notifications = [] }) {
                             Your notifications live here
                         </p>
                         <p className="mt-1 max-w-65 text-xs text-muted-foreground">
-                            Subscribe to your favourite channels to receive
-                            notifications about their latest posts.
+                            Follow creators and interact with posts to get
+                            updates here.
                         </p>
                     </div>
                 )}
 
-                <DropdownMenuSeparator className="my-0" />
+                <DropdownMenuSeparator />
 
                 <DropdownMenuItem
-                    className="h-7 w-full justify-start gap-1 rounded-none rounded-b-lg bg-transparent px-2.5 py-0 text-xs! font-medium text-muted-foreground focus:bg-transparent focus:text-foreground focus:underline"
                     render={<Link href="/notifications" />}
+                    className="flex items-center justify-center gap-1 py-2 text-sm font-medium"
                 >
-                    View More
-                    <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                    <span>View all</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>

@@ -8,9 +8,11 @@ import Avatar from "@/src/components/buttons/Avatar";
 import AvatarMenu from "../menus/AvatarMenu";
 import NotificationMenu from "../menus/NotificationMenu";
 import { useAuth } from "@/src/context/AuthContext";
+import { useNotif } from "@/src/components/providers/NotificationProvider";
 
 export default function NavBar() {
     const { currentUser } = useAuth();
+    const { notifications, hasUnread } = useNotif();
 
     return (
         <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80">
@@ -38,11 +40,11 @@ export default function NavBar() {
                         <span className="hidden sm:inline">Create Post</span>
                     </Link>
 
-                    <NotificationMenu trigger={<Notification />} />
+                    <NotificationMenu
+                        notifications={notifications}
+                        trigger={<Notification hasUnread={hasUnread} />}
+                    />
 
-                    {/* <Link href="/profile" aria-label="Go to profile">
-                        <Avatar />
-                    </Link> */}
                     <AvatarMenu trigger={<Avatar user={currentUser} />} />
                 </div>
             </nav>

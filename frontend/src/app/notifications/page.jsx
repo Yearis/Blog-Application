@@ -4,6 +4,9 @@ import { useState } from "react";
 import { Bell, CheckCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import NotificationCard from "@/src/components/cards/NotificationCard";
+import { useAuth } from "@/src/context/AuthContext";
+import { useNotif } from "@/src/components/providers/NotificationProvider";
+import { useInfiniteApiData } from "@/src/hooks/useInfiniteApiData";
 
 const NOTIFICATION_FILTERS = [
     { value: "ALL", label: "All" },
@@ -18,14 +21,10 @@ const NOTIFICATION_FILTERS = [
 ];
 
 export default function NotificationsPage() {
-    // Wire to GET /api/notifications?type=...&pageNo=0&pageSize=10
-    const [notifications, setNotifications] = useState([]);
+    const { currentUser, loading: authLoading } = useAuth();
+    const { markAsRead, markAllAsRead, deleteNotification } = useNotif();
     const [activeType, setActiveType] = useState("ALL");
-    const loading = false;
-    const error = "";
 
-    // Later: willl read from AuthContext
-    const currentUser = null;
     const isAdmin =
         currentUser?.roles?.includes("ROLE_ADMIN") ||
         currentUser?.roles?.includes("ROLE_SUPER_ADMIN");
@@ -34,28 +33,44 @@ export default function NotificationsPage() {
         (filter) => filter.value !== "REPORT" || isAdmin,
     );
 
-    const filtered = notifications
-        .filter((n) => (activeType === "ALL" ? true : n.type === activeType))
-        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    const path =
+        activeType === "ALL"
+            ? "/api/notifications"
+            : `/api/notifications?type=${activeType}`;
 
-    const unreadCount = notifications.filter((n) => !n.isRead).length;
+    const {
+        data: notifications,
+        loading: notifLoading,
+        loadingMore,
+        error,
+        hasMore,
+        loadMore,
+    } = useInfiniteApiData(path, {
+        pageSize: 10,
+        enabled: !authLoading && Boolean(currentUser),
+    });
 
-    function handleMarkAsRead(id) {
-        // Later: PATCH /api/notifications/{id}/read
-        setNotifications((prev) =>
-            prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)),
+    if (!authLoading && !currentUser) {
+        return (
+            <section className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6">
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                    Notifications
+                </h1>
+                <p
+                    role="alert"
+                    className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+                >
+                    Please log in to view your notifications.
+                </p>
+            </section>
         );
     }
 
-    function handleMarkAllAsRead() {
-        // Later: PATCH /api/notifications/read-all
-        setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    }
-
-    function handleDelete(id) {
-        // Later: DELETE /api/notifications/{id}
-        setNotifications((prev) => prev.filter((n) => n.id !== id));
-    }
+    const sorted = [...notifications].sort(
+        (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+    );
+    const unreadCount = sorted.filter((n) => !n.isRead).length;
+    const loading = authLoading || notifLoading;
 
     return (
         <section className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6">
@@ -76,7 +91,7 @@ export default function NotificationsPage() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={handleMarkAllAsRead}
+                    onClick={markAllAsRead}
                     disabled={unreadCount === 0}
                     className="rounded-full px-3"
                 >
@@ -120,7 +135,7 @@ export default function NotificationsPage() {
                 </p>
             )}
 
-            {!loading && filtered.length === 0 && !error ? (
+            {!loading && sorted.length === 0 && !error && (
                 <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border p-12 text-center">
                     <Bell className="mb-3 h-9 w-9 text-muted-foreground" />
                     <p className="text-sm font-medium text-foreground">
@@ -130,16 +145,32 @@ export default function NotificationsPage() {
                         Likes, comments, replies, and follows will show up here.
                     </p>
                 </div>
-            ) : (
+            )}
+
+            {!loading && sorted.length > 0 && (
                 <div className="flex flex-col gap-2">
-                    {filtered.map((notification) => (
+                    {sorted.map((notification) => (
                         <NotificationCard
                             key={notification.id}
                             notification={notification}
-                            onMarkAsRead={handleMarkAsRead}
-                            onDelete={handleDelete}
+                            onMarkAsRead={markAsRead}
+                            onDelete={deleteNotification}
                         />
                     ))}
+
+                    {hasMore && (
+                        <div className="flex justify-center pt-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={loadMore}
+                                disabled={loadingMore}
+                                className="rounded-full px-6"
+                            >
+                                {loadingMore ? "Loading..." : "Load more"}
+                            </Button>
+                        </div>
+                    )}
                 </div>
             )}
         </section>
