@@ -1,7 +1,9 @@
 package com.yearis.blog_application.security;
 
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.NonNull;
@@ -10,6 +12,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.security.authentication.AccountStatusUserDetailsChecker;
 import org.springframework.security.authentication.CredentialsExpiredException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -46,15 +49,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             @NonNull HttpServletResponse response,
             @NonNull FilterChain filterChain) throws ServletException, IOException {
 
-        final String authHeader = request.getHeader("Authorization");
-        final String jwt;
+        // final String authHeader = request.getHeader("Authorization");
+        // final String jwt;
+        // final String userEmail;
+
+        // if (authHeader != null && authHeader.startsWith("Bearer ")) {
+        //     jwt = authHeader.substring(7);
+        // } else if (request.getParameter("token") != null) {
+        //     jwt = request.getParameter("token");
+        // } else {
+        //     filterChain.doFilter(request, response);
+        //     return;
+        // }
+
+        final String jwt = extractJwt(request);
         final String userEmail;
 
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            jwt = authHeader.substring(7);
-        } else if (request.getParameter("token") != null) {
-            jwt = request.getParameter("token");
-        } else {
+        if (jwt == null) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -70,12 +81,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     detailsChecker.check(userDetails);
 
                     // Check custom password/session invalidation version
-                    UserPrincipal principal = (UserPrincipal) userDetails;
-                    int tokenVersion = jwtService.extractPasswordVersion(jwt);
+                    if (userDetails instanceof UserPrincipal principal) {
+                        int tokenVersion = jwtService.extractPasswordVersion(jwt);
 
-                    if (tokenVersion != principal.getPasswordVersion()) {
-
-                        throw new CredentialsExpiredException("Session expired.");
+                        if (tokenVersion != principal.getPasswordVersion()) {
+                            throw new CredentialsExpiredException("Session expired.");
+                        }
                     }
 
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
@@ -88,11 +99,38 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
             }
-        } catch (Exception ex) {
-            exceptionResolver.resolveException(request, response, null, ex);
+        } catch (JwtException | AuthenticationException ex) {
+            SecurityContextHolder.clearContext();
+            if (exceptionResolver.resolveException(request, response, null, ex) == null && !response.isCommitted()) {
+                throw ex;
+            }
             return;
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private String extractJwt(HttpServletRequest request) {
+        // 1. Check HttpOnly cookie (browser / Next.js / SSE)
+        if (request.getCookies() != null) {
+            for (Cookie cookie : request.getCookies()) {
+                if ("access_token".equals(cookie.getName())
+                        && cookie.getValue() != null
+                        && !cookie.getValue().isBlank()) {
+                    return cookie.getValue();
+                }
+            }
+        }
+
+        // 2. Fallback: Authorization header (Swagger / Postman)
+        String authHeader = request.getHeader("Authorization");
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            String token = authHeader.substring(7);
+            if (!token.isBlank()) {
+                return token;
+            }
+        }
+
+        return null;
     }
 }

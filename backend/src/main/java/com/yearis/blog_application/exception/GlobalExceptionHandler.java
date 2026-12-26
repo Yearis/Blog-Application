@@ -1,6 +1,7 @@
 package com.yearis.blog_application.exception;
 
 import com.yearis.blog_application.exception.response.ErrorResponse;
+import io.jsonwebtoken.JwtException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AccountExpiredException;
@@ -164,5 +165,17 @@ public class GlobalExceptionHandler {
         error.setDetails(webRequest.getDescription(false));
 
         return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(JwtException.class)
+    public ResponseEntity<ErrorResponse> handleJwtException(JwtException exception, WebRequest webRequest) {
+
+        ErrorResponse error = new ErrorResponse();
+        error.setStatusCode(HttpStatus.UNAUTHORIZED.value());
+        error.setMessage("Invalid or expired token. Please log in again.");
+        error.setTimeStamp(LocalDateTime.now());
+        error.setDetails(webRequest.getDescription(false));
+
+        return new ResponseEntity<>(error, HttpStatus.UNAUTHORIZED);
     }
 }

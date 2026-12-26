@@ -12,7 +12,13 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.HttpHeaders;
+
+import org.springframework.beans.factory.annotation.Value;
+
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -26,6 +32,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+
+    @Value("${app.cookie.secure:false}")
+    private boolean cookieSecure;
+
+    @Value("${app.cookie.same-site:Lax}")
+    private String cookieSameSite;
+
+    @Value("${spring.jwt.expiration}")
+    private long jwtExpirationMs;
 
     /// --- Authentication Operations ---
 
@@ -89,11 +104,21 @@ public class AuthController {
     // login an existing user
     @Operation(summary = "Login a user", description = "Submit email & password to authenticate user")
     @PostMapping("/login")
-    public ResponseEntity<JwtAuthResponse> login(@Valid @RequestBody LoginRequest loginRequest) {
+    public ResponseEntity<String> login(@Valid @RequestBody LoginRequest loginRequest) {
 
         JwtAuthResponse response = authService.login(loginRequest);
 
-        return new ResponseEntity<>(response, HttpStatus.ACCEPTED);
+        ResponseCookie cookie = ResponseCookie.from("access_token", response.getToken())
+                                            .httpOnly(true)
+                                            .secure(cookieSecure)
+                                            .sameSite(cookieSameSite)
+                                            .path("/")
+                                            .maxAge(jwtExpirationMs / 1000)
+                                            .build();
+
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                            .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                            .body("Logged in Successfully");
     }
 
     // logout currently logged in user
@@ -101,8 +126,18 @@ public class AuthController {
     @PostMapping("/logout")
     public ResponseEntity<String> logout() {
 
-        String response = authService.logout();
+        String response = authService.logout();        
 
-        return new ResponseEntity<>(response, HttpStatus.OK);
+        ResponseCookie cleared = ResponseCookie.from("access_token", "")
+                                            .httpOnly(true)
+                                            .secure(cookieSecure)
+                                            .sameSite(cookieSameSite)
+                                            .path("/")
+                                            .maxAge(0)
+                                            .build();
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cleared.toString())
+                .body(response);
     }
 }
