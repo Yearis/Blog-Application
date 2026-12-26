@@ -38,6 +38,12 @@ export default function LoginPage() {
             // once logged in refresh user/load user
             await refreshUser();
 
+            // Reset form state so revisiting /login (Next.js router cache) starts clean
+            setUsernameOrEmail("");
+            setPassword("");
+            setShowPassword(false);
+            setError("");
+
             // redirect to home page once the user is loaded
             router.replace("/");
         } catch (err) {

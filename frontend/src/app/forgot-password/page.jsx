@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import OtpInput from "@/src/components/forms/OtpInput";
+import { apiFetch } from "@/src/lib/api";
 
 const OTP_LENGTH = 6;
 const OTP_DURATION_MS = 5 * 60 * 1000;
@@ -129,12 +130,18 @@ export default function ForgotPasswordPage() {
         setError("");
         setSubmitting(true);
         try {
-            // Later: POST /api/auth/forgot-password/request with { email: trimmedEmail }
+            await apiFetch("/api/auth/forgot-password/request", {
+                method: "POST",
+                body: { email: trimmedEmail },
+            });
+
             setDigits(Array(OTP_LENGTH).fill(""));
             startTimers(trimmedEmail);
             setStep("reset");
-        } catch {
-            setError("Could not send reset code. Please try again.");
+        } catch (err) {
+            setError(
+                err?.message || "Could not send reset code. Please try again.",
+            );
         } finally {
             setSubmitting(false);
         }
@@ -146,11 +153,15 @@ export default function ForgotPasswordPage() {
         setError("");
         setResending(true);
         try {
-            // Later: POST /api/auth/forgot-password/request with { email: trimmedEmail }
+            await apiFetch("/api/auth/forgot-password/request", {
+                method: "POST",
+                body: { email: trimmedEmail },
+            });
+
             setDigits(Array(OTP_LENGTH).fill(""));
             startTimers(trimmedEmail);
-        } catch {
-            setError("Failed to resend OTP. Please try again.");
+        } catch (err) {
+            setError(err?.message || "Failed to resend OTP. Please try again.");
         } finally {
             setResending(false);
         }
@@ -163,17 +174,35 @@ export default function ForgotPasswordPage() {
         setError("");
         setSubmitting(true);
         try {
-            // Later: POST /api/auth/forgot-password/reset with:
-            // { email: trimmedEmail, otp, newPassword, confirmationNewPassword }
-            void otp;
-            // On HTTP 200:
+            await apiFetch("/api/auth/forgot-password/reset", {
+                method: "POST",
+                body: {
+                    email: trimmedEmail,
+                    otp,
+                    newPassword,
+                    confirmationNewPassword,
+                },
+            });
+
             clearResetSession();
+            setStep("request");
+            setEmail("");
+            setDigits(Array(OTP_LENGTH).fill(""));
+            setNewPassword("");
+            setConfirmationNewPassword("");
+            setShowNewPassword(false);
+            setShowConfirmPassword(false);
+            setOtpExpiresAt(0);
+            setResendAt(0);
+            setError("");
             router.push("/login");
-        } catch {
+        } catch (err) {
             // Backend consumes OTP on step 2 if user reuses old password,
-            // so remind them they may need to click Resend OTP.
+            // so show the server message along with a Resend OTP hint.
             setError(
-                "Reset failed. If you reused your old password, click Resend OTP to get a new code.",
+                err?.message
+                    ? `${err.message} (You may need to click Resend OTP to get a new code.)`
+                    : "Reset failed. If you reused your old password, click Resend OTP to get a new code.",
             );
         } finally {
             setSubmitting(false);

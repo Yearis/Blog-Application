@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import OtpInput from "@/src/components/forms/OtpInput";
+import { apiFetch } from "@/src/lib/api";
 
 const OTP_LENGTH = 6;
 const OTP_DURATION_MS = 5 * 60 * 1000;
@@ -68,10 +69,7 @@ export default function VerifyEmailPage() {
         }
         if (!storedResend) {
             storedResend = current + RESEND_COOLDOWN_MS;
-            sessionStorage.setItem(
-                STORAGE_RESEND_AT_KEY,
-                String(storedResend),
-            );
+            sessionStorage.setItem(STORAGE_RESEND_AT_KEY, String(storedResend));
         }
 
         setEmail(storedEmail);
@@ -83,7 +81,8 @@ export default function VerifyEmailPage() {
     // Single interval updating `now` while either timer is active
     useEffect(() => {
         if (!email) return;
-        const hasActiveTimer = otpExpiresAt > Date.now() || resendAt > Date.now();
+        const hasActiveTimer =
+            otpExpiresAt > Date.now() || resendAt > Date.now();
         if (!hasActiveTimer) return;
 
         const timer = setInterval(() => {
@@ -111,23 +110,24 @@ export default function VerifyEmailPage() {
         setError("");
         setResending(true);
         try {
-            // Later: call resend OTP endpoint with { email: email.trim() }
+            await apiFetch("/api/auth/register/resend-otp", {
+                method: "POST",
+                body: { email: email.trim() },
+            });
+
             const current = Date.now();
             const nextExpiry = current + OTP_DURATION_MS;
             const nextResend = current + RESEND_COOLDOWN_MS;
 
-            sessionStorage.setItem(
-                STORAGE_OTP_EXPIRY_KEY,
-                String(nextExpiry),
-            );
+            sessionStorage.setItem(STORAGE_OTP_EXPIRY_KEY, String(nextExpiry));
             sessionStorage.setItem(STORAGE_RESEND_AT_KEY, String(nextResend));
 
             setDigits(Array(OTP_LENGTH).fill(""));
             setNow(current);
             setOtpExpiresAt(nextExpiry);
             setResendAt(nextResend);
-        } catch {
-            setError("Failed to resend OTP. Please try again.");
+        } catch (err) {
+            setError(err?.message || "Failed to resend OTP. Please try again.");
         } finally {
             setResending(false);
         }
@@ -140,13 +140,23 @@ export default function VerifyEmailPage() {
         setError("");
         setSubmitting(true);
         try {
-            // Later: POST /api/auth/register/verify with { email: email.trim(), otp }
-            void otp;
-            // On HTTP 200:
+            await apiFetch("/api/auth/register/verify", {
+                method: "POST",
+                body: { email: email.trim(), otp },
+            });
+
             clearVerifySession();
+            setEmail("");
+            setDigits(Array(OTP_LENGTH).fill(""));
+            setOtpExpiresAt(0);
+            setResendAt(0);
+            setError("");
+
             router.push("/login");
-        } catch {
-            setError("Invalid or expired code. Please try again.");
+        } catch (err) {
+            setError(
+                err?.message || "Invalid or expired code. Please try again.",
+            );
         } finally {
             setSubmitting(false);
         }

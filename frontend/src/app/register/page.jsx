@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { apiFetch } from "@/src/lib/api";
 
 const PASSWORD_REGEX =
     /^(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]).{8,}.*$/;
@@ -68,11 +69,27 @@ export default function RegisterPage() {
 
         try {
             // Later: POST /api/auth/register with payload
-            void payload;
+
+            await apiFetch("/api/auth/register", {
+                method: "POST",
+                body: payload,
+            });
+
+            // void payload;
+
             sessionStorage.setItem("pendingVerifyEmail", trimmedEmail);
+
+            // Reset form state so revisiting /register starts clean
+            setUsername("");
+            setEmail("");
+            setPassword("");
+            setShowPassword(false);
+            setTouched({ username: false, email: false, password: false });
+            setError("");
+
             router.push("/verify");
-        } catch {
-            setError("Something went wrong. Please try again.");
+        } catch (err) {
+            setError(err?.message || "Something went wrong. Please try again.");
         } finally {
             setSubmitting(false);
         }
