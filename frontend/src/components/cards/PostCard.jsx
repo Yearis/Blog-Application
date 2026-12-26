@@ -6,17 +6,18 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import {
     ArrowBigUp,
+    ArrowBigDown,
     MessageSquare,
     Share2,
     Pencil,
     Trash2,
-    Flag,
     Check,
     Bookmark,
 } from "lucide-react";
 import { formatRelativeTime } from "@/src/lib/formatDate";
 import { apiFetch } from "@/src/lib/api";
 import { Button } from "@/components/ui/button";
+import ReportButton from "@/src/components/buttons/ReportButton";
 
 export default function PostCard({
     post,
@@ -27,38 +28,51 @@ export default function PostCard({
     const queryClient = useQueryClient();
 
     // Temporary optimistic overrides cleared once the server responds
-    const [optimisticLike, setOptimisticLike] = useState(null); // { isLiked, likes } | null
+    const [optimisticVote, setOptimisticVote] = useState(null); // { userVote, likes } | null
     const [optimisticSaved, setOptimisticSaved] = useState(null); // boolean | null
     const [deleting, setDeleting] = useState(false);
     const [copied, setCopied] = useState(false);
 
-    const isOwner =
-        currentUser?.id != null && currentUser.id === post.authorId;
+    const isOwner = currentUser?.id != null && currentUser.id === post.authorId;
 
-    const isLiked = optimisticLike?.isLiked ?? Boolean(post.isLiked);
-    const displayedLikes = optimisticLike?.likes ?? post.likes;
+    const currentVote =
+        optimisticVote?.userVote ??
+        (typeof post.userVote === "number"
+            ? post.userVote
+            : post.isLiked
+              ? 1
+              : 0);
+    const displayedLikes = optimisticVote?.likes ?? post.likes;
     const isSaved = optimisticSaved ?? Boolean(post.isSaved);
 
-    async function handleToggleLike() {
+    async function handleVote(direction) {
         if (!currentUser) {
             router.push("/login");
             return;
         }
 
-        const nextLiked = !isLiked;
-        const nextLikes = Math.max(0, displayedLikes + (nextLiked ? 1 : -1));
+        const nextVote = currentVote === direction ? 0 : direction;
+        const delta = nextVote - currentVote;
+        const nextLikes = displayedLikes + delta;
 
-        setOptimisticLike({ isLiked: nextLiked, likes: nextLikes });
+        setOptimisticVote({ userVote: nextVote, likes: nextLikes });
+
+        const endpoint =
+            direction === 1
+                ? `/api/posts/${post.id}/like`
+                : `/api/posts/${post.id}/unlike`;
 
         try {
-            const res = await apiFetch(`/api/posts/${post.id}/like`, {
-                method: "POST",
-            });
+            const res = await apiFetch(endpoint, { method: "POST" });
 
-            // Sync with authoritative LikeResponse { isLiked, likes }
             if (res && typeof res.likes === "number") {
-                setOptimisticLike({
-                    isLiked: Boolean(res.isLiked),
+                setOptimisticVote({
+                    userVote:
+                        typeof res.userVote === "number"
+                            ? res.userVote
+                            : res.isLiked
+                              ? 1
+                              : 0,
                     likes: res.likes,
                 });
             }
@@ -79,7 +93,7 @@ export default function PostCard({
                 queryKey: ["api", "/api/feed/personal"],
             });
         } finally {
-            setOptimisticLike(null);
+            setOptimisticVote(null);
         }
     }
 
@@ -210,15 +224,9 @@ export default function PostCard({
                             </Button>
                         </>
                     ) : (
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="xs"
-                            aria-label="Report post"
-                        >
-                            <Flag className="h-3.5 w-3.5" />
-                            Report
-                        </Button>
+                        <ReportButton
+                            endpoint={`/api/posts/${post.id}/report`}
+                        />
                     )}
                 </div>
             </div>
@@ -258,26 +266,55 @@ export default function PostCard({
 
             {/* Action buttons */}
             <div className="flex flex-wrap items-center gap-2">
-                {/* Single Like toggle button */}
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleToggleLike}
-                    aria-label={isLiked ? "Unlike post" : "Like post"}
-                    aria-pressed={isLiked}
-                    className={`rounded-full px-3 ${
-                        isLiked
-                            ? "border-orange-500/40 bg-orange-500/10 text-orange-600 hover:bg-orange-500/20 hover:text-orange-600"
-                            : "text-foreground"
-                    }`}
-                >
-                    <ArrowBigUp
-                        className="h-5 w-5"
-                        fill={isLiked ? "currentColor" : "none"}
-                    />
-                    <span>{displayedLikes}</span>
-                </Button>
+                {/* Upvote / Downvote pill */}
+                <div className="inline-flex items-center rounded-full border border-border bg-secondary/50">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleVote(1)}
+                        aria-label={
+                            currentVote === 1 ? "Remove upvote" : "Upvote post"
+                        }
+                        aria-pressed={currentVote === 1}
+                        className={`rounded-l-full rounded-r-none px-3 ${
+                            currentVote === 1
+                                ? "text-orange-600 hover:text-orange-600"
+                                : "text-foreground"
+                        }`}
+                    >
+                        <ArrowBigUp
+                            className="h-5 w-5"
+                            fill={currentVote === 1 ? "currentColor" : "none"}
+                        />
+                        <span>{displayedLikes}</span>
+                    </Button>
+
+                    <span className="h-4 w-px bg-border" />
+
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleVote(-1)}
+                        aria-label={
+                            currentVote === -1
+                                ? "Remove downvote"
+                                : "Downvote post"
+                        }
+                        aria-pressed={currentVote === -1}
+                        className={`rounded-r-full rounded-l-none px-2.5 ${
+                            currentVote === -1
+                                ? "text-blue-600 hover:text-blue-600"
+                                : "text-foreground"
+                        }`}
+                    >
+                        <ArrowBigDown
+                            className="h-5 w-5"
+                            fill={currentVote === -1 ? "currentColor" : "none"}
+                        />
+                    </Button>
+                </div>
 
                 {/* Comments button */}
                 <Link

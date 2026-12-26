@@ -10,6 +10,9 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class LikeResponse {
 
+    // 1 = liked/upvoted, -1 = unliked/downvoted, 0 = no vote
+    private int userVote;
+
     @JsonProperty("isLiked")
     private boolean isLiked;
 

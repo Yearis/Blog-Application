@@ -21,6 +21,7 @@ import {
     BellOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import ReportButton from "@/src/components/buttons/ReportButton";
 import PostCard from "@/src/components/cards/PostCard";
 import { formatRelativeTime } from "@/src/lib/formatDate";
 import { useAuth } from "../context/AuthContext";
@@ -327,6 +328,13 @@ export default function ProfileView({
                                         )}
                                     </Button>
                                 )}
+
+                                <ReportButton
+                                    endpoint={`/api/users/${profile.id}/report`}
+                                    variant="outline"
+                                    size="sm"
+                                    className="rounded-full px-3"
+                                />
                             </>
                         )}
 

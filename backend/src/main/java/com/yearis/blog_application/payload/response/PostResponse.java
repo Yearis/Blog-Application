@@ -18,6 +18,9 @@ public class PostResponse {
     @JsonProperty("isLiked")
     private boolean isLiked;
 
+    // 1 = liked/upvoted, -1 = unliked/downvoted, 0 = no vote
+    private int userVote;
+
     @JsonProperty("isSaved")
     private boolean isSaved;
 

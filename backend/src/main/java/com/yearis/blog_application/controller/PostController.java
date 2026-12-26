@@ -104,12 +104,23 @@ public class PostController {
     /// --- Custom Methods ---
 
     // to like a post
-    @Operation(summary = "Like/Unlike a post", description = "Toggle Like/Unlike a post for the current user")
+    @Operation(summary = "Like/Upvote a post", description = "Toggle upvote (+1) on a post for the current user")
     @PostMapping("/{id}/like")
     public ResponseEntity<LikeResponse> toggleLikePost (
-            @Parameter(description = "ID of the post to like/unlike") @PathVariable Long id) {
+            @Parameter(description = "ID of the post to like/upvote") @PathVariable Long id) {
 
         LikeResponse response = likeService.toggleLikePost(id);
+
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    // to unlike/downvote a post
+    @Operation(summary = "Unlike/Downvote a post", description = "Toggle downvote (-1) on a post for the current user")
+    @PostMapping("/{id}/unlike")
+    public ResponseEntity<LikeResponse> toggleUnlikePost (
+            @Parameter(description = "ID of the post to unlike/downvote") @PathVariable Long id) {
+
+        LikeResponse response = likeService.toggleUnlikePost(id);
 
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

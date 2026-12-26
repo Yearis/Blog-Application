@@ -122,13 +122,25 @@ public class CommentController {
     /// --- Custom Methods ---
 
     // to like a comment
-    @Operation(summary = "Like/Unlike a comment", description = "Toggle like/unlike a comment for the current user")
+    @Operation(summary = "Like/Upvote a comment", description = "Toggle upvote (+1) on a comment for the current user")
     @PostMapping("/{commentId}/like")
     public ResponseEntity<LikeResponse> toggleLikeComment(
             @Parameter(description = "ID of the post") @PathVariable Long postId,
             @Parameter(description = "ID of the comment") @PathVariable Long commentId) {
 
         LikeResponse response = likeService.toggleLikeComment(postId, commentId);
+
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    // to unlike/downvote a comment
+    @Operation(summary = "Unlike/Downvote a comment", description = "Toggle downvote (-1) on a comment for the current user")
+    @PostMapping("/{commentId}/unlike")
+    public ResponseEntity<LikeResponse> toggleUnlikeComment(
+            @Parameter(description = "ID of the post") @PathVariable Long postId,
+            @Parameter(description = "ID of the comment") @PathVariable Long commentId) {
+
+        LikeResponse response = likeService.toggleUnlikeComment(postId, commentId);
 
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

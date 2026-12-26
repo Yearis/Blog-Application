@@ -85,6 +85,7 @@ CREATE TABLE IF NOT EXISTS comments (
 CREATE TABLE IF NOT EXISTS likes (
 	id BIGINT AUTO_INCREMENT PRIMARY KEY,
     created_date DATETIME(6),
+    vote_value INT NOT NULL DEFAULT 1, -- 1 = upvote/like, -1 = downvote/unlike
     user_id BIGINT NOT NULL,
     post_id BIGINT, -- this can be null as like can be on comment
     comment_id BIGINT, -- this can be null as like can be on post

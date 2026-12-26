@@ -72,7 +72,11 @@ public class CommentServiceImpl implements CommentService {
     private CommentResponse toCommentResponse(Comment comment, User viewer) {
         CommentResponse response = commentMapper.mapToResponse(comment);
         if (viewer != null) {
-            response.setLiked(likeRepository.findByUserAndComment(viewer, comment).isPresent());
+            int userVote = likeRepository.findByUserAndComment(viewer, comment)
+                    .map(Like::getVoteValue)
+                    .orElse(0);
+            response.setUserVote(userVote);
+            response.setLiked(userVote == 1);
             response.setSaved(saveRepository.findByUserAndComment(viewer, comment).isPresent());
         }
         return response;

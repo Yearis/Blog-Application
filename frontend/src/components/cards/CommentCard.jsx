@@ -9,14 +9,15 @@ import {
     Plus,
     Trash2,
     Pencil,
-    Flag,
     ArrowBigUp,
+    ArrowBigDown,
     MessageSquare,
     Bookmark,
     ChevronDown,
     ChevronUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import ReportButton from "@/src/components/buttons/ReportButton";
 import { formatRelativeTime } from "@/src/lib/formatDate";
 import CommentForm from "@/src/components/forms/CommentForm";
 import { apiFetch } from "@/src/lib/api";
@@ -32,7 +33,7 @@ export default function CommentCard({ comment, currentUser = null }) {
     const [showReplies, setShowReplies] = useState(false);
     const [deleting, setDeleting] = useState(false);
 
-    const [optimisticLike, setOptimisticLike] = useState(null); // { isLiked, likes } | null
+    const [optimisticVote, setOptimisticVote] = useState(null); // { userVote, likes } | null
     const [optimisticSaved, setOptimisticSaved] = useState(null); // boolean | null
 
     const repliesPath = `/api/posts/${comment.postId}/comments/${comment.id}/replies`;
@@ -52,8 +53,14 @@ export default function CommentCard({ comment, currentUser = null }) {
     const isOwner =
         currentUser?.id != null && currentUser.id === comment.authorId;
 
-    const isLiked = optimisticLike?.isLiked ?? Boolean(comment.isLiked);
-    const displayedLikes = optimisticLike?.likes ?? comment.likes;
+    const currentVote =
+        optimisticVote?.userVote ??
+        (typeof comment.userVote === "number"
+            ? comment.userVote
+            : comment.isLiked
+              ? 1
+              : 0);
+    const displayedLikes = optimisticVote?.likes ?? comment.likes;
     const isSaved = optimisticSaved ?? Boolean(comment.isSaved);
 
     function invalidateCommentLists() {
@@ -68,25 +75,34 @@ export default function CommentCard({ comment, currentUser = null }) {
         });
     }
 
-    async function handleToggleLike() {
+    async function handleVote(direction) {
         if (!currentUser) {
             router.push("/login");
             return;
         }
 
-        const nextLiked = !isLiked;
-        const nextLikes = Math.max(0, displayedLikes + (nextLiked ? 1 : -1));
-        setOptimisticLike({ isLiked: nextLiked, likes: nextLikes });
+        const nextVote = currentVote === direction ? 0 : direction;
+        const delta = nextVote - currentVote;
+        const nextLikes = displayedLikes + delta;
+
+        setOptimisticVote({ userVote: nextVote, likes: nextLikes });
+
+        const endpoint =
+            direction === 1
+                ? `/api/posts/${comment.postId}/comments/${comment.id}/like`
+                : `/api/posts/${comment.postId}/comments/${comment.id}/unlike`;
 
         try {
-            const res = await apiFetch(
-                `/api/posts/${comment.postId}/comments/${comment.id}/like`,
-                { method: "POST" },
-            );
+            const res = await apiFetch(endpoint, { method: "POST" });
 
             if (res && typeof res.likes === "number") {
-                setOptimisticLike({
-                    isLiked: Boolean(res.isLiked),
+                setOptimisticVote({
+                    userVote:
+                        typeof res.userVote === "number"
+                            ? res.userVote
+                            : res.isLiked
+                              ? 1
+                              : 0,
                     likes: res.likes,
                 });
             }
@@ -100,7 +116,7 @@ export default function CommentCard({ comment, currentUser = null }) {
                 ],
             });
         } finally {
-            setOptimisticLike(null);
+            setOptimisticVote(null);
         }
     }
 
@@ -292,15 +308,9 @@ export default function CommentCard({ comment, currentUser = null }) {
                                 </Button>
                             </>
                         ) : (
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="xs"
-                                aria-label="Report comment"
-                            >
-                                <Flag className="h-3 w-3" />
-                                Report
-                            </Button>
+                            <ReportButton
+                                endpoint={`/api/posts/${comment.postId}/comments/${comment.id}/report`}
+                            />
                         )}
                     </div>
                 </div>
@@ -325,30 +335,65 @@ export default function CommentCard({ comment, currentUser = null }) {
                         {/* Action buttons */}
                         {!isEditing && (
                             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                                {/* Single Like toggle */}
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="xs"
-                                    onClick={handleToggleLike}
-                                    aria-label={
-                                        isLiked
-                                            ? "Unlike comment"
-                                            : "Like comment"
-                                    }
-                                    aria-pressed={isLiked}
-                                    className={`rounded-full px-2 ${
-                                        isLiked
-                                            ? "bg-orange-500/10 text-orange-600 hover:bg-orange-500/20 hover:text-orange-600"
-                                            : "text-foreground"
-                                    }`}
-                                >
-                                    <ArrowBigUp
-                                        className="h-4 w-4"
-                                        fill={isLiked ? "currentColor" : "none"}
-                                    />
-                                    <span>{displayedLikes}</span>
-                                </Button>
+                                {/* Upvote / Downvote pill */}
+                                <div className="inline-flex items-center rounded-full border border-border bg-secondary/50">
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="xs"
+                                        onClick={() => handleVote(1)}
+                                        aria-label={
+                                            currentVote === 1
+                                                ? "Remove upvote"
+                                                : "Upvote comment"
+                                        }
+                                        aria-pressed={currentVote === 1}
+                                        className={`rounded-l-full rounded-r-none px-2 ${
+                                            currentVote === 1
+                                                ? "text-orange-600 hover:text-orange-600"
+                                                : "text-foreground"
+                                        }`}
+                                    >
+                                        <ArrowBigUp
+                                            className="h-4 w-4"
+                                            fill={
+                                                currentVote === 1
+                                                    ? "currentColor"
+                                                    : "none"
+                                            }
+                                        />
+                                        <span>{displayedLikes}</span>
+                                    </Button>
+
+                                    <span className="h-3 w-px bg-border" />
+
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="xs"
+                                        onClick={() => handleVote(-1)}
+                                        aria-label={
+                                            currentVote === -1
+                                                ? "Remove downvote"
+                                                : "Downvote comment"
+                                        }
+                                        aria-pressed={currentVote === -1}
+                                        className={`rounded-r-full rounded-l-none px-1.5 ${
+                                            currentVote === -1
+                                                ? "text-blue-600 hover:text-blue-600"
+                                                : "text-foreground"
+                                        }`}
+                                    >
+                                        <ArrowBigDown
+                                            className="h-4 w-4"
+                                            fill={
+                                                currentVote === -1
+                                                    ? "currentColor"
+                                                    : "none"
+                                            }
+                                        />
+                                    </Button>
+                                </div>
 
                                 {/* Reply button */}
                                 <Button

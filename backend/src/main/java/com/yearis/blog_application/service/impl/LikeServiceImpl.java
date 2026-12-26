@@ -4,6 +4,7 @@ import com.yearis.blog_application.entity.Comment;
 import com.yearis.blog_application.entity.Like;
 import com.yearis.blog_application.entity.Post;
 import com.yearis.blog_application.entity.User;
+import com.yearis.blog_application.enums.NotificationType;
 import com.yearis.blog_application.exception.BadRequestException;
 import com.yearis.blog_application.exception.ResourceNotFoundException;
 import com.yearis.blog_application.payload.response.LikeResponse;
@@ -12,6 +13,7 @@ import com.yearis.blog_application.repository.LikeRepository;
 import com.yearis.blog_application.repository.PostRepository;
 import com.yearis.blog_application.repository.UserRepository;
 import com.yearis.blog_application.service.LikeService;
+import com.yearis.blog_application.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -20,8 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Objects;
 import java.util.Optional;
-import com.yearis.blog_application.service.NotificationService;
-import com.yearis.blog_application.enums.NotificationType;
 
 @Service
 @Transactional(readOnly = true)
@@ -46,122 +46,155 @@ public class LikeServiceImpl implements LikeService {
     @Override
     @Transactional
     public LikeResponse toggleLikePost(Long postId) {
+        return votePost(postId, 1);
+    }
 
-        // now to like a post 1st our current user should be there
+    @Override
+    @Transactional
+    public LikeResponse toggleUnlikePost(Long postId) {
+        return votePost(postId, -1);
+    }
+
+    private LikeResponse votePost(Long postId, int voteValue) {
+
         User currentUser = currentUser();
 
-        // mandatory check that if the post to be liked exists or not
-        Post likedPost = postRepository.findById(postId)
+        Post targetPost = postRepository.findById(postId)
                 .orElseThrow(() -> new ResourceNotFoundException("Post", "post Id", postId));
 
-        if (likedPost.isDeleted()) {
-            throw new BadRequestException("Cannot like a deleted post");
+        if (targetPost.isDeleted()) {
+            throw new BadRequestException("Cannot vote on a deleted post");
         }
 
-        // then we check if the user has already liked it or not
-        Optional<Like> liked = likeRepository.findByUserAndPost(currentUser, likedPost);
-        boolean isLiked;
+        Optional<Like> existing = likeRepository.findByUserAndPost(currentUser, targetPost);
 
-        if (liked.isEmpty()) {
-            // it's not liked so we like it
+        int newUserVote;
+
+        if (existing.isEmpty()) {
             Like like = new Like();
             like.setUser(currentUser);
-            like.setPost(likedPost);
-
+            like.setPost(targetPost);
+            like.setVoteValue(voteValue);
             likeRepository.save(like);
 
-            // increment the likes of the post
-            likedPost.setLikes(likedPost.getLikes() + 1);
-            isLiked = true;
+            targetPost.setLikes(targetPost.getLikes() + voteValue);
+            newUserVote = voteValue;
+        } else {
+            Like existingLike = existing.get();
 
-            int currentLikes = likedPost.getLikes();
-            if (currentLikes % 5 == 0 && currentLikes > likedPost.getLastNotifiedLikeMilestone()) {
-                if (likedPost.getAuthor() != null && !currentUser.getId().equals(likedPost.getAuthor().getId())) {
+            if (existingLike.getVoteValue() == voteValue) {
+                // Clicking the same vote again removes it (back to 0)
+                likeRepository.delete(existingLike);
+
+                targetPost.setLikes(targetPost.getLikes() - voteValue);
+
+                newUserVote = 0;
+            } else {
+                // Switching +1 <-> -1 shifts score by 2
+                existingLike.setVoteValue(voteValue);
+
+                likeRepository.save(existingLike);
+
+                targetPost.setLikes(targetPost.getLikes() + (voteValue * 2));
+                
+                newUserVote = voteValue;
+            }
+        }
+
+        if (newUserVote == 1) {
+            int currentLikes = targetPost.getLikes();
+
+            if (currentLikes > 0 && currentLikes % 5 == 0 && currentLikes > targetPost.getLastNotifiedLikeMilestone()) {
+                if (targetPost.getAuthor() != null && !currentUser.getId().equals(targetPost.getAuthor().getId())) {
                     notificationService.createNotification(
                             currentUser.getId(),
-                            likedPost.getAuthor().getId(),
+                            targetPost.getAuthor().getId(),
                             postId,
                             NotificationType.LIKE_POST
                     );
                 }
-                likedPost.setLastNotifiedLikeMilestone(currentLikes);
-            }
-        } else {
-            // we unlike it
-            likeRepository.delete(liked.get());
 
-            // decrement the likes of the post
-            likedPost.setLikes(likedPost.getLikes() - 1);
-            isLiked = false;
+                targetPost.setLastNotifiedLikeMilestone(currentLikes);
+            }
         }
 
-        // then we save the post
-        postRepository.save(likedPost);
+        postRepository.save(targetPost);
 
-        return new LikeResponse(isLiked, likedPost.getLikes());
+        return new LikeResponse(newUserVote, newUserVote == 1, targetPost.getLikes());
     }
 
     @Override
     @Transactional
     public LikeResponse toggleLikeComment(Long postId, Long commentId) {
+        return voteComment(postId, commentId, 1);
+    }
 
-        // 1st our user should be logged in
+    @Override
+    @Transactional
+    public LikeResponse toggleUnlikeComment(Long postId, Long commentId) {
+        return voteComment(postId, commentId, -1);
+    }
+
+    private LikeResponse voteComment(Long postId, Long commentId, int voteValue) {
+
         User currentUser = currentUser();
 
-        // check if the comment to be liked exists or not
-        Comment likedComment = commentRepository.findById(commentId)
+        Comment targetComment = commentRepository.findById(commentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Comment", "comment Id", commentId));
 
-        if (likedComment.isDeleted()) {
-            throw new BadRequestException("Cannot like a deleted comment");
+        if (targetComment.isDeleted()) {
+            throw new BadRequestException("Cannot vote on a deleted comment");
         }
 
-        // check if parent comment belongs to same post
-        if (!likedComment.getPost().getId().equals(postId)) {
-
+        if (!targetComment.getPost().getId().equals(postId)) {
             throw new BadRequestException("Comment doesn't belong to the post");
         }
 
-        // check if user has already liked this comment or not
-        Optional<Like> liked = likeRepository.findByUserAndComment(currentUser, likedComment);
-        boolean isLiked;
+        Optional<Like> existing = likeRepository.findByUserAndComment(currentUser, targetComment);
+        int newUserVote;
 
-        if (liked.isEmpty()) {
-
+        if (existing.isEmpty()) {
             Like like = new Like();
             like.setUser(currentUser);
-            like.setComment(likedComment);
-
+            like.setComment(targetComment);
+            like.setVoteValue(voteValue);
             likeRepository.save(like);
 
-            // increment the likes of the comment
-            likedComment.setLikes(likedComment.getLikes() + 1);
-            isLiked = true;
+            targetComment.setLikes(targetComment.getLikes() + voteValue);
+            newUserVote = voteValue;
+        } else {
+            Like existingLike = existing.get();
+            if (existingLike.getVoteValue() == voteValue) {
+                // Clicking the same vote again removes it (back to 0)
+                likeRepository.delete(existingLike);
+                targetComment.setLikes(targetComment.getLikes() - voteValue);
+                newUserVote = 0;
+            } else {
+                // Switching +1 <-> -1 shifts score by 2
+                existingLike.setVoteValue(voteValue);
+                likeRepository.save(existingLike);
+                targetComment.setLikes(targetComment.getLikes() + (voteValue * 2));
+                newUserVote = voteValue;
+            }
+        }
 
-            int currentLikes = likedComment.getLikes();
-            if (currentLikes % 5 == 0 && currentLikes > likedComment.getLastNotifiedLikeMilestone()) {
-                if (likedComment.getAuthor() != null && !currentUser.getId().equals(likedComment.getAuthor().getId())) {
+        if (newUserVote == 1) {
+            int currentLikes = targetComment.getLikes();
+            if (currentLikes > 0 && currentLikes % 5 == 0 && currentLikes > targetComment.getLastNotifiedLikeMilestone()) {
+                if (targetComment.getAuthor() != null && !currentUser.getId().equals(targetComment.getAuthor().getId())) {
                     notificationService.createNotification(
                             currentUser.getId(),
-                            likedComment.getAuthor().getId(),
+                            targetComment.getAuthor().getId(),
                             commentId,
                             NotificationType.LIKE_COMMENT
                     );
                 }
-                likedComment.setLastNotifiedLikeMilestone(currentLikes);
+                targetComment.setLastNotifiedLikeMilestone(currentLikes);
             }
-        } else {
-            // we unlike it
-            likeRepository.delete(liked.get());
-
-            // decrement the likes of the comment
-            likedComment.setLikes(likedComment.getLikes() - 1);
-            isLiked = false;
         }
 
-        // then we save the comment
-        commentRepository.save(likedComment);
+        commentRepository.save(targetComment);
 
-        return new LikeResponse(isLiked, likedComment.getLikes());
+        return new LikeResponse(newUserVote, newUserVote == 1, targetComment.getLikes());
     }
 }

@@ -79,7 +79,11 @@ public class PostServiceImpl implements PostService {
     private PostResponse toPostResponse(Post post, User viewer) {
         PostResponse response = postMapper.mapToResponse(post);
         if (viewer != null) {
-            response.setLiked(likeRepository.findByUserAndPost(viewer, post).isPresent());
+            int userVote = likeRepository.findByUserAndPost(viewer, post)
+                    .map(Like::getVoteValue)
+                    .orElse(0);
+            response.setUserVote(userVote);
+            response.setLiked(userVote == 1);
             response.setSaved(saveRepository.findByUserAndPost(viewer, post).isPresent());
         }
         return response;

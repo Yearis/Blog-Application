@@ -6,5 +6,9 @@ public interface LikeService {
 
     LikeResponse toggleLikePost(Long postId);
 
+    LikeResponse toggleUnlikePost(Long postId);
+
     LikeResponse toggleLikeComment(Long postId, Long commentId);
+
+    LikeResponse toggleUnlikeComment(Long postId, Long commentId);
 }

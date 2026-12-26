@@ -28,6 +28,11 @@ public class Like {
     @Column(name = "created_date")
     private LocalDateTime createdDate;
 
+    // 1 = upvote/like, -1 = downvote/unlike
+    @Builder.Default
+    @Column(name = "vote_value", nullable = false)
+    private int voteValue = 1;
+
     // this is for relationship to like from user, post and comment
 
     // Relationship: Many likes -> 1 user
