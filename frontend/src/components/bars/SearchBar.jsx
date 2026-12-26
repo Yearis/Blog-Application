@@ -2,9 +2,12 @@
 
 import { Button } from "@/components/ui/button";
 import { Search, SendHorizonalIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 export default function SearchBar() {
+    const router = useRouter();
+
     const formRef = useRef(null);
 
     const [query, setQuery] = useState("");
@@ -22,6 +25,8 @@ export default function SearchBar() {
         e.preventDefault();
 
         if (!hasQuery) return;
+
+        router.push(`/search?q=${encodeURIComponent(query.trim())}`);
     }
 
     return (

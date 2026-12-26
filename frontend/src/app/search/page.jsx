@@ -1,24 +1,109 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PostCard from "@/src/components/cards/PostCard";
+import { useAuth } from "@/src/context/AuthContext";
+import { apiFetch } from "@/src/lib/api";
 
 function SearchResultsContent() {
     const searchParams = useSearchParams();
     const query = searchParams.get("q") ?? "";
+    const trimmedQuery = query.trim();
 
-    // Wire to GET /api/posts/search?title={query} and GET /api/users/search?username={query}
-    const posts = [];
-    const users = [];
-    const currentUser = null;
-    const loading = false;
-    const error = "";
+    const { currentUser } = useAuth();
 
     const [activeTab, setActiveTab] = useState("posts"); // "posts" | "users"
+
+    const [posts, setPosts] = useState([]);
+    const [postLoading, setPostLoading] = useState(true);
+    const [postError, setPostError] = useState(null);
+
+    const [users, setUsers] = useState([]);
+    const [userLoading, setUserLoading] = useState(true);
+    const [userError, setUserError] = useState(null);
+
+    useEffect(() => {
+        if (!trimmedQuery) return;
+
+        let postCancelled = false;
+        let userCancelled = false;
+
+        async function fetchPosts() {
+            setPostLoading(true);
+            setPostError(null);
+
+            try {
+                const data = await apiFetch(
+                    `/api/posts/search?title=${encodeURIComponent(trimmedQuery)}`,
+                );
+
+                if (!postCancelled) {
+                    setPosts(data);
+                }
+            } catch (err) {
+                if (!postCancelled) {
+                    setPosts([]);
+                    setPostError(err.message || "Failed to search posts.");
+                }
+            } finally {
+                if (!postCancelled) {
+                    setPostLoading(false);
+                }
+            }
+        }
+
+        async function fetchUsers() {
+            setUserLoading(true);
+            setUserError(null);
+
+            try {
+                const data = await apiFetch(
+                    `/api/users/search?username=${encodeURIComponent(trimmedQuery)}`,
+                );
+
+                if (!userCancelled) {
+                    setUsers(data);
+                }
+            } catch (err) {
+                if (!userCancelled) {
+                    setUsers([]);
+                    setUserError(err.message || "Failed to search users.");
+                }
+            } finally {
+                if (!userCancelled) {
+                    setUserLoading(false);
+                }
+            }
+        }
+
+        fetchPosts();
+        fetchUsers();
+
+        return () => {
+            postCancelled = true;
+            userCancelled = true;
+        };
+    }, [trimmedQuery]);
+
+    const loading = activeTab === "posts" ? postLoading : userLoading;
+    const error = activeTab === "posts" ? postError : userError;
+
+    if (!trimmedQuery) {
+        return (
+            <section className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6">
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                    Search results
+                </h1>
+                <div className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+                    Enter a search term to find posts and users.
+                </div>
+            </section>
+        );
+    }
 
     return (
         <section className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6">
@@ -26,14 +111,13 @@ function SearchResultsContent() {
                 <h1 className="text-2xl font-semibold tracking-tight text-foreground">
                     Search results
                 </h1>
-                {query && (
-                    <p className="text-sm text-muted-foreground">
-                        Showing results for{" "}
-                        <span className="font-medium text-foreground">
-                            &ldquo;{query}&rdquo;
-                        </span>
-                    </p>
-                )}
+
+                <p className="text-sm text-muted-foreground">
+                    Showing results for{" "}
+                    <span className="font-medium text-foreground">
+                        &ldquo;{trimmedQuery}&rdquo;
+                    </span>
+                </p>
             </div>
 
             <div className="flex border-b border-border">
@@ -49,6 +133,7 @@ function SearchResultsContent() {
                 >
                     Posts
                 </Button>
+
                 <Button
                     type="button"
                     variant="ghost"
@@ -115,6 +200,7 @@ function SearchResultsContent() {
                                         <UserRound className="h-4 w-4" />
                                     )}
                                 </div>
+
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-semibold text-foreground">
                                         {user.username}
