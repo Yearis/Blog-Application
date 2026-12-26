@@ -1,5 +1,6 @@
 package com.yearis.blog_application.payload.response;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -13,6 +14,12 @@ public class PostResponse {
     private LocalDateTime createdDate;
     private boolean isEdited;
     private int likes;
+
+    @JsonProperty("isLiked")
+    private boolean isLiked;
+
+    @JsonProperty("isSaved")
+    private boolean isSaved;
 
     // We flatten the User object here.
     // Instead of returning the whole User entity (security risk),

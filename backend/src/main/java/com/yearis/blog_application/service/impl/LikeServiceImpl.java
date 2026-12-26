@@ -6,6 +6,7 @@ import com.yearis.blog_application.entity.Post;
 import com.yearis.blog_application.entity.User;
 import com.yearis.blog_application.exception.BadRequestException;
 import com.yearis.blog_application.exception.ResourceNotFoundException;
+import com.yearis.blog_application.payload.response.LikeResponse;
 import com.yearis.blog_application.repository.CommentRepository;
 import com.yearis.blog_application.repository.LikeRepository;
 import com.yearis.blog_application.repository.PostRepository;
@@ -44,7 +45,7 @@ public class LikeServiceImpl implements LikeService {
 
     @Override
     @Transactional
-    public void toggleLikePost(Long postId) {
+    public LikeResponse toggleLikePost(Long postId) {
 
         // now to like a post 1st our current user should be there
         User currentUser = currentUser();
@@ -59,6 +60,7 @@ public class LikeServiceImpl implements LikeService {
 
         // then we check if the user has already liked it or not
         Optional<Like> liked = likeRepository.findByUserAndPost(currentUser, likedPost);
+        boolean isLiked;
 
         if (liked.isEmpty()) {
             // it's not liked so we like it
@@ -70,6 +72,7 @@ public class LikeServiceImpl implements LikeService {
 
             // increment the likes of the post
             likedPost.setLikes(likedPost.getLikes() + 1);
+            isLiked = true;
 
             int currentLikes = likedPost.getLikes();
             if (currentLikes % 5 == 0 && currentLikes > likedPost.getLastNotifiedLikeMilestone()) {
@@ -89,15 +92,18 @@ public class LikeServiceImpl implements LikeService {
 
             // decrement the likes of the post
             likedPost.setLikes(likedPost.getLikes() - 1);
+            isLiked = false;
         }
 
         // then we save the post
         postRepository.save(likedPost);
+
+        return new LikeResponse(isLiked, likedPost.getLikes());
     }
 
     @Override
     @Transactional
-    public void toggleLikeComment(Long postId, Long commentId) {
+    public LikeResponse toggleLikeComment(Long postId, Long commentId) {
 
         // 1st our user should be logged in
         User currentUser = currentUser();
@@ -118,6 +124,7 @@ public class LikeServiceImpl implements LikeService {
 
         // check if user has already liked this comment or not
         Optional<Like> liked = likeRepository.findByUserAndComment(currentUser, likedComment);
+        boolean isLiked;
 
         if (liked.isEmpty()) {
 
@@ -129,6 +136,7 @@ public class LikeServiceImpl implements LikeService {
 
             // increment the likes of the comment
             likedComment.setLikes(likedComment.getLikes() + 1);
+            isLiked = true;
 
             int currentLikes = likedComment.getLikes();
             if (currentLikes % 5 == 0 && currentLikes > likedComment.getLastNotifiedLikeMilestone()) {
@@ -148,9 +156,12 @@ public class LikeServiceImpl implements LikeService {
 
             // decrement the likes of the comment
             likedComment.setLikes(likedComment.getLikes() - 1);
+            isLiked = false;
         }
 
         // then we save the comment
         commentRepository.save(likedComment);
+
+        return new LikeResponse(isLiked, likedComment.getLikes());
     }
 }

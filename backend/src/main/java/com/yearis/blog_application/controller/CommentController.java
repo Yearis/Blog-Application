@@ -2,6 +2,7 @@ package com.yearis.blog_application.controller;
 
 import com.yearis.blog_application.payload.request.CommentRequest;
 import com.yearis.blog_application.payload.response.CommentResponse;
+import com.yearis.blog_application.payload.response.LikeResponse;
 import com.yearis.blog_application.service.CommentService;
 import com.yearis.blog_application.service.LikeService;
 import com.yearis.blog_application.service.SaveService;
@@ -123,13 +124,13 @@ public class CommentController {
     // to like a comment
     @Operation(summary = "Like/Unlike a comment", description = "Toggle like/unlike a comment for the current user")
     @PostMapping("/{commentId}/like")
-    public ResponseEntity<String> toggleLikeComment(
+    public ResponseEntity<LikeResponse> toggleLikeComment(
             @Parameter(description = "ID of the post") @PathVariable Long postId,
             @Parameter(description = "ID of the comment") @PathVariable Long commentId) {
 
-        likeService.toggleLikeComment(postId, commentId);
+        LikeResponse response = likeService.toggleLikeComment(postId, commentId);
 
-        return new ResponseEntity<>("Success", HttpStatus.OK);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     // to save a comment

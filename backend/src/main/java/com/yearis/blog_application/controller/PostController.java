@@ -2,6 +2,7 @@ package com.yearis.blog_application.controller;
 
 import com.yearis.blog_application.payload.request.PostRequest;
 import com.yearis.blog_application.payload.request.PostUpdateRequest;
+import com.yearis.blog_application.payload.response.LikeResponse;
 import com.yearis.blog_application.payload.response.PostResponse;
 import com.yearis.blog_application.service.LikeService;
 import com.yearis.blog_application.service.PostService;
@@ -105,12 +106,12 @@ public class PostController {
     // to like a post
     @Operation(summary = "Like/Unlike a post", description = "Toggle Like/Unlike a post for the current user")
     @PostMapping("/{id}/like")
-    public ResponseEntity<String> toggleLikePost (
+    public ResponseEntity<LikeResponse> toggleLikePost (
             @Parameter(description = "ID of the post to like/unlike") @PathVariable Long id) {
 
-        likeService.toggleLikePost(id);
+        LikeResponse response = likeService.toggleLikePost(id);
 
-        return new ResponseEntity<>("Success", HttpStatus.OK);
+        return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
     // to save a post

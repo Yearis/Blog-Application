@@ -1,5 +1,6 @@
 package com.yearis.blog_application.payload.response;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -12,6 +13,12 @@ public class CommentResponse {
     private LocalDateTime createdDate;
     private boolean isEdited;
     private int likes;
+
+    @JsonProperty("isLiked")
+    private boolean isLiked;
+
+    @JsonProperty("isSaved")
+    private boolean isSaved;
 
     // Flattened Author Info
     private Long authorId;

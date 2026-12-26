@@ -1,8 +1,10 @@
 package com.yearis.blog_application.service;
 
+import com.yearis.blog_application.payload.response.LikeResponse;
+
 public interface LikeService {
 
-    void toggleLikePost(Long postId);
+    LikeResponse toggleLikePost(Long postId);
 
-    void toggleLikeComment(Long postId, Long commentId);
+    LikeResponse toggleLikeComment(Long postId, Long commentId);
 }

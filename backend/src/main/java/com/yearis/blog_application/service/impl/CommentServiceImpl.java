@@ -24,6 +24,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
@@ -31,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -53,6 +56,26 @@ public class CommentServiceImpl implements CommentService {
 
         return userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+    }
+
+    private Optional<User> getAuthenticatedUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
+            return Optional.empty();
+        }
+        String usernameOrEmail = authentication.getName();
+        return userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail);
+    }
+
+    private CommentResponse toCommentResponse(Comment comment, User viewer) {
+        CommentResponse response = commentMapper.mapToResponse(comment);
+        if (viewer != null) {
+            response.setLiked(likeRepository.findByUserAndComment(viewer, comment).isPresent());
+            response.setSaved(saveRepository.findByUserAndComment(viewer, comment).isPresent());
+        }
+        return response;
     }
 
     /// --- CRUD Operations ---
@@ -105,7 +128,7 @@ public class CommentServiceImpl implements CommentService {
         // sending notification
         
 
-        return commentMapper.mapToResponse(newComment);
+        return toCommentResponse(newComment, currentUser);
     }
 
     /// R: Read/Find/Get
@@ -125,7 +148,8 @@ public class CommentServiceImpl implements CommentService {
             throw new BadRequestException("Comment doesn't belong to the post");
         }
 
-        return commentMapper.mapToResponse(comment);
+        User viewer = getAuthenticatedUser().orElse(null);
+        return toCommentResponse(comment, viewer);
     }
 
     @Override
@@ -147,8 +171,9 @@ public class CommentServiceImpl implements CommentService {
 
         Page<Comment> comments = commentRepository.findByPostIdAndParentIdIsNull(postId, pageable);
 
+        User viewer = getAuthenticatedUser().orElse(null);
         return comments.stream()
-                .map(commentMapper::mapToResponse)
+                .map(comment -> toCommentResponse(comment, viewer))
                 .collect(Collectors.toList());
     }
 
@@ -171,8 +196,9 @@ public class CommentServiceImpl implements CommentService {
 
         Page<Comment> comments = commentRepository.findByParentId(commentId, pageable);
 
+        User viewer = getAuthenticatedUser().orElse(null);
         return comments.stream()
-                .map(commentMapper::mapToResponse)
+                .map(comment -> toCommentResponse(comment, viewer))
                 .collect(Collectors.toList());
     }
 
@@ -211,7 +237,7 @@ public class CommentServiceImpl implements CommentService {
 
         Comment updatedComment = commentRepository.save(comment);
 
-        return commentMapper.mapToResponse(updatedComment);
+        return toCommentResponse(updatedComment, currentUser);
     }
 
     /// D: Delete
@@ -296,7 +322,7 @@ public class CommentServiceImpl implements CommentService {
         Page<Comment> userComments = commentRepository.findByAuthorId(userId, pageable);
 
         return userComments.stream()
-                .map(commentMapper::mapToResponse)
+                .map(comment -> toCommentResponse(comment, currentUser))
                 .collect(Collectors.toList());
     }
 
@@ -321,7 +347,7 @@ public class CommentServiceImpl implements CommentService {
         Page<Like> likedComments = likeRepository.findByUserIdAndCommentIsNotNull(userId, pageable);
 
         return likedComments.stream()
-                .map(like -> commentMapper.mapToResponse(like.getComment()))
+                .map(like -> toCommentResponse(like.getComment(), currentUser))
                 .collect(Collectors.toList());
     }
 
@@ -340,7 +366,7 @@ public class CommentServiceImpl implements CommentService {
         Page<Save> savedComments = saveRepository.findByUserIdAndCommentIsNotNull(userId, pageable);
 
         return savedComments.stream()
-                .map(save -> commentMapper.mapToResponse(save.getComment()))
+                .map(save -> toCommentResponse(save.getComment(), currentUser))
                 .toList();
     }
 }

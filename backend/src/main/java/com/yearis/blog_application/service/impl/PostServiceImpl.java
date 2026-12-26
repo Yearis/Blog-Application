@@ -21,6 +21,7 @@ import com.yearis.blog_application.service.PostService;
 import com.yearis.blog_application.service.RecommendationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -32,6 +33,7 @@ import org.springframework.stereotype.Service;
 
 import org.springframework.data.domain.Pageable;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -61,6 +63,26 @@ public class PostServiceImpl implements PostService {
 
         return userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+    }
+
+    private Optional<User> getAuthenticatedUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
+            return Optional.empty();
+        }
+        String usernameOrEmail = authentication.getName();
+        return userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail);
+    }
+
+    private PostResponse toPostResponse(Post post, User viewer) {
+        PostResponse response = postMapper.mapToResponse(post);
+        if (viewer != null) {
+            response.setLiked(likeRepository.findByUserAndPost(viewer, post).isPresent());
+            response.setSaved(saveRepository.findByUserAndPost(viewer, post).isPresent());
+        }
+        return response;
     }
 
     /// --- CRUD Operations ---
@@ -93,7 +115,7 @@ public class PostServiceImpl implements PostService {
         String contentToEmbed = newPost.getTitle() + " " + newPost.getContent();
         eventPublisher.publishEvent(new PostCreatedEvent(newPost.getId(), currentUser.getId(), contentToEmbed));
 
-        return postMapper.mapToResponse(newPost);
+        return toPostResponse(newPost, currentUser);
     }
 
     /// R: Read/Find/Get
@@ -109,7 +131,8 @@ public class PostServiceImpl implements PostService {
 
         historyService.createHistory(post.getId());
 
-        return postMapper.mapToResponse(post);
+        User viewer = getAuthenticatedUser().orElse(null);
+        return toPostResponse(post, viewer);
     }
 
     // finding a post by its Title
@@ -123,8 +146,9 @@ public class PostServiceImpl implements PostService {
 
         Page<Post> posts = postRepository.findByTitleContaining(title, pageable);
 
+        User viewer = getAuthenticatedUser().orElse(null);
         return posts.stream()
-                .map(postMapper::mapToResponse)
+                .map(post -> toPostResponse(post, viewer))
                 .collect(Collectors.toList());
     }
 
@@ -170,7 +194,7 @@ public class PostServiceImpl implements PostService {
         String contentToEmbed = updatedPost.getTitle() + " " + updatedPost.getContent();
         recommendationService.savePostVector(updatedPost.getId(), contentToEmbed);
 
-        return postMapper.mapToResponse(updatedPost);
+        return toPostResponse(updatedPost, currentUser);
     }
 
     /// D: Delete
@@ -248,8 +272,9 @@ public class PostServiceImpl implements PostService {
         // now we find the posts created by our currentUser
         Page<Post> userPosts = postRepository.findByAuthorId(userId, pageable);
 
+        User viewer = getAuthenticatedUser().orElse(null);
         return userPosts.stream()
-                .map(postMapper::mapToResponse)
+                .map(post -> toPostResponse(post, viewer))
                 .collect(Collectors.toList());
     }
 
@@ -275,7 +300,7 @@ public class PostServiceImpl implements PostService {
         Page<Like> likedPosts = likeRepository.findByUserIdAndPostIsNotNull(userId, pageable);
 
         return likedPosts.stream()
-                .map(like -> postMapper.mapToResponse(like.getPost()))
+                .map(like -> toPostResponse(like.getPost(), currentUser))
                 .collect(Collectors.toList());
     }
 
@@ -297,7 +322,7 @@ public class PostServiceImpl implements PostService {
         Page<Save> savedPost = saveRepository.findByUserIdAndPostIsNotNull(userId, pageable);
 
         return savedPost.stream()
-                .map(save -> postMapper.mapToResponse(save.getPost()))
+                .map(save -> toPostResponse(save.getPost(), currentUser))
                 .toList();
     }
 
@@ -309,8 +334,9 @@ public class PostServiceImpl implements PostService {
 
         Page<Post> posts = postRepository.getGlobalFeed(pageable);
 
+        User viewer = getAuthenticatedUser().orElse(null);
         return posts.stream()
-                .map(postMapper::mapToResponse)
+                .map(post -> toPostResponse(post, viewer))
                 .toList();
     }
 
@@ -325,8 +351,9 @@ public class PostServiceImpl implements PostService {
 
         Page<Post> posts = postRepository.getPersonalFeedByFollowers(currentUser.getId(), pageable);
 
+        User viewer = getAuthenticatedUser().orElse(null);
         return posts.stream()
-                .map(postMapper::mapToResponse)
+                .map(post -> toPostResponse(post, viewer))
                 .toList();
     }
 
