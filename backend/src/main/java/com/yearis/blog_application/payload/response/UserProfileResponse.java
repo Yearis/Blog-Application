@@ -1,5 +1,6 @@
 package com.yearis.blog_application.payload.response;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -16,4 +17,10 @@ public class UserProfileResponse {
     private LocalDateTime joinedDate;
     private long followersCount;
     private long followingCount;
+
+    @JsonProperty("isFollowing")
+    private boolean isFollowing;
+
+    @JsonProperty("isMuted")
+    private boolean isMuted;
 }

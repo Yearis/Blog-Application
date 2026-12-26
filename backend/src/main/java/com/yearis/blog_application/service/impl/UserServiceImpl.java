@@ -17,6 +17,8 @@ import com.yearis.blog_application.repository.UserRepository;
 import com.yearis.blog_application.service.OtpService;
 import com.yearis.blog_application.service.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 @Service
@@ -199,11 +202,42 @@ public class UserServiceImpl implements UserService {
         return "Password updated!";
     }
 
+    private Optional<User> getAuthenticatedUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
+            return Optional.empty();
+        }
+        String usernameOrEmail = authentication.getName();
+        return userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail);
+    }
+
+    private void populateFollowStatus(UserProfileResponse response, User viewer, User target) {
+        if (viewer == null || Objects.equals(viewer.getId(), target.getId())) {
+            response.setFollowing(false);
+            response.setMuted(false);
+            return;
+        }
+        followRepository.findByFollowerAndFollowing(viewer, target)
+                .ifPresentOrElse(
+                        follow -> {
+                            response.setFollowing(true);
+                            response.setMuted(follow.isMuted());
+                        },
+                        () -> {
+                            response.setFollowing(false);
+                            response.setMuted(false);
+                        }
+                );
+    }
+
     @Override
     @Transactional(readOnly = true)
     public List<UserProfileResponse> searchUsers(String username) {
 
         // this feature doesn't require a user to be logged in
+        User viewer = getAuthenticatedUser().orElse(null);
         List<User> users = userRepository.findByUsernameContaining(username);
 
         return users.stream()
@@ -211,6 +245,7 @@ public class UserServiceImpl implements UserService {
                     UserProfileResponse response = userMapper.mapToProfileResponse(user);
                     response.setFollowersCount(followRepository.countFollowersByUserId(user.getId()));
                     response.setFollowingCount(followRepository.countFollowingByUserId(user.getId()));
+                    populateFollowStatus(response, viewer, user);
                     return response;
                 })
                 .toList();
@@ -220,12 +255,14 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     public UserProfileResponse getPublicProfile(Long id) {
 
+        User viewer = getAuthenticatedUser().orElse(null);
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", id));
 
         UserProfileResponse response = userMapper.mapToProfileResponse(user);
         response.setFollowersCount(followRepository.countFollowersByUserId(id));
         response.setFollowingCount(followRepository.countFollowingByUserId(id));
+        populateFollowStatus(response, viewer, user);
         return response;
     }
 

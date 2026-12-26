@@ -15,6 +15,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
@@ -115,10 +117,41 @@ public class FollowServiceImpl implements FollowService {
         }
     }
 
+    private Optional<User> getAuthenticatedUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
+            return Optional.empty();
+        }
+        String usernameOrEmail = authentication.getName();
+        return userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail);
+    }
+
+    private void populateFollowStatus(UserProfileResponse response, User viewer, User target) {
+        if (viewer == null || Objects.equals(viewer.getId(), target.getId())) {
+            response.setFollowing(false);
+            response.setMuted(false);
+            return;
+        }
+        followRepository.findByFollowerAndFollowing(viewer, target)
+                .ifPresentOrElse(
+                        follow -> {
+                            response.setFollowing(true);
+                            response.setMuted(follow.isMuted());
+                        },
+                        () -> {
+                            response.setFollowing(false);
+                            response.setMuted(false);
+                        }
+                );
+    }
+
     @Override
     @Transactional(readOnly = true)
     public List<UserProfileResponse> getFollowers(Long userId, int pageNo, int pageSize) {
 
+        User viewer = getAuthenticatedUser().orElse(null);
         Pageable pageable = PageRequest.of(pageNo, pageSize);
 
         Page<User> followersPage = followRepository.getFollowersById(userId, pageable);
@@ -128,6 +161,7 @@ public class FollowServiceImpl implements FollowService {
                     UserProfileResponse response = userMapper.mapToProfileResponse(user);
                     response.setFollowersCount(followRepository.countFollowersByUserId(user.getId()));
                     response.setFollowingCount(followRepository.countFollowingByUserId(user.getId()));
+                    populateFollowStatus(response, viewer, user);
                     return response;
                 })
                 .toList();
@@ -137,6 +171,7 @@ public class FollowServiceImpl implements FollowService {
     @Transactional(readOnly = true)
     public List<UserProfileResponse> getFollowing(Long userId, int pageNo, int pageSize) {
 
+        User viewer = getAuthenticatedUser().orElse(null);
         Pageable pageable = PageRequest.of(pageNo, pageSize);
 
         Page<User> followingPage = followRepository.getFollowingById(userId, pageable);
@@ -146,6 +181,7 @@ public class FollowServiceImpl implements FollowService {
                     UserProfileResponse response = userMapper.mapToProfileResponse(user);
                     response.setFollowersCount(followRepository.countFollowersByUserId(user.getId()));
                     response.setFollowingCount(followRepository.countFollowingByUserId(user.getId()));
+                    populateFollowStatus(response, viewer, user);
                     return response;
                 })
                 .toList();
