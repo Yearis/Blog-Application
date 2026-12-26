@@ -23,25 +23,23 @@ import {
 import { Button } from "@/components/ui/button";
 import PostCard from "@/src/components/cards/PostCard";
 import { formatRelativeTime } from "@/src/lib/formatDate";
+import { useAuth } from "../context/AuthContext";
+import { apiFetch } from "../lib/api";
+import { useQueryClient } from "@tanstack/react-query";
 
 function formatAccountAge(joinedDate) {
     const relative = formatRelativeTime(joinedDate);
     return relative ? relative.replace(" ago", "") : "—";
 }
 
-export default function ProfileView({
-    profile,
-    currentUser = null,
-    posts = [],
-    comments = [],
-}) {
+export default function ProfileView({ profile, posts = [], comments = [] }) {
     const router = useRouter();
+    const queryClient = useQueryClient();
+    const { currentUser } = useAuth();
     const [activeTab, setActiveTab] = useState("posts"); // "posts" | "comments" | "about"
     const [copied, setCopied] = useState(false);
-    const [isFollowing, setIsFollowing] = useState(
-        Boolean(profile?.isFollowing),
-    );
-    const [isMuted, setIsMuted] = useState(Boolean(profile?.isMuted));
+    // Holds temporary optimistic state only while follow/mute requests are in flight
+    const [optimisticState, setOptimisticState] = useState(null);
 
     if (!profile || profile.isDeleted) {
         return (
@@ -49,12 +47,15 @@ export default function ProfileView({
                 <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
                     <UserRound className="h-7 w-7" />
                 </div>
+
                 <h1 className="text-xl font-semibold text-foreground">
                     Account not available
                 </h1>
+
                 <p className="mt-1 text-sm text-muted-foreground">
                     This profile may have been deleted or does not exist.
                 </p>
+
                 <Link
                     href="/"
                     className="mt-5 inline-flex h-8 items-center rounded-lg border border-border bg-background px-3 text-sm font-medium hover:bg-muted"
@@ -67,24 +68,80 @@ export default function ProfileView({
 
     const isOwner = currentUser?.id === profile.id;
 
+    const isFollowing =
+        optimisticState?.isFollowing ?? Boolean(profile.isFollowing);
+    const isMuted = optimisticState?.isMuted ?? Boolean(profile.isMuted);
     const displayedFollowers =
-        profile.followersCount +
-        (isFollowing === Boolean(profile.isFollowing)
-            ? 0
-            : isFollowing
-              ? 1
-              : -1);
+        optimisticState?.followersCount ?? profile.followersCount;
 
-    function handleToggleFollow() {
-        setIsFollowing((prev) => {
-            const next = !prev;
-            if (!next) setIsMuted(false);
-            return next;
+    async function handleToggleFollow() {
+        if (!currentUser) {
+            router.push("/login");
+            return;
+        }
+
+        const nextFollowing = !isFollowing;
+        const nextMuted = nextFollowing ? isMuted : false;
+        const nextCount = Math.max(
+            0,
+            displayedFollowers + (nextFollowing ? 1 : -1),
+        );
+
+        setOptimisticState({
+            isFollowing: nextFollowing,
+            isMuted: nextMuted,
+            followersCount: nextCount,
         });
+
+        try {
+            await apiFetch(`/api/users/${profile.id}/follow`, {
+                method: "POST",
+            });
+
+            await queryClient.invalidateQueries({
+                queryKey: ["api", `/api/users/${profile.id}`],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", "/api/feed/personal"],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", `/api/users/${profile.id}/followers`],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", `/api/users/${currentUser.id}/following`],
+            });
+        } finally {
+            setOptimisticState(null);
+        }
     }
 
-    function handleToggleMute() {
-        setIsMuted((prev) => !prev);
+    async function handleToggleMute() {
+        if (!currentUser) {
+            router.push("/login");
+            return;
+        }
+
+        const nextMuted = !isMuted;
+        setOptimisticState({
+            isFollowing,
+            isMuted: nextMuted,
+            followersCount: displayedFollowers,
+        });
+
+        try {
+            await apiFetch(`/api/users/${profile.id}/mute`, {
+                method: "PATCH",
+            });
+
+            await queryClient.invalidateQueries({
+                queryKey: ["api", `/api/users/${profile.id}`],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", "/api/feed/personal"],
+            });
+        } finally {
+            setOptimisticState(null);
+        }
     }
 
     function handleEditProfile() {

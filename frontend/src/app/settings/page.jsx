@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import OtpInput from "@/src/components/forms/OtpInput";
+import { apiFetch } from "@/src/lib/api";
+import { useAuth } from "@/src/context/AuthContext";
 
 const OTP_LENGTH = 6;
 const OTP_DURATION_MS = 5 * 60 * 1000;
@@ -32,6 +36,10 @@ function clearEmailChangeSession() {
 }
 
 export default function SettingsPage() {
+    const router = useRouter();
+    const queryClient = useQueryClient();
+    const { currentUser, loading: authLoading, refreshUser, logout } = useAuth();
+
     // --- Email Change State ---
     const [emailStep, setEmailStep] = useState("request"); // "request" | "verify"
     const [newEmail, setNewEmail] = useState("");
@@ -130,12 +138,16 @@ export default function SettingsPage() {
         setEmailSuccess("");
         setEmailSubmitting(true);
         try {
-            // Later: POST /api/users/email/change with { newEmail: trimmedNewEmail }
+            await apiFetch("/api/users/email/change", {
+                method: "POST",
+                body: { newEmail: trimmedNewEmail },
+            });
+
             setDigits(Array(OTP_LENGTH).fill(""));
             startEmailTimers(trimmedNewEmail);
             setEmailStep("verify");
-        } catch {
-            setEmailError("Could not send verification OTP.");
+        } catch (err) {
+            setEmailError(err?.message || "Could not send verification OTP.");
         } finally {
             setEmailSubmitting(false);
         }
@@ -147,11 +159,15 @@ export default function SettingsPage() {
         setEmailError("");
         setEmailSubmitting(true);
         try {
-            // Later: POST /api/users/email/change with { newEmail: trimmedNewEmail }
+            await apiFetch("/api/users/email/change", {
+                method: "POST",
+                body: { newEmail: trimmedNewEmail },
+            });
+
             setDigits(Array(OTP_LENGTH).fill(""));
             startEmailTimers(trimmedNewEmail);
-        } catch {
-            setEmailError("Failed to resend OTP.");
+        } catch (err) {
+            setEmailError(err?.message || "Failed to resend OTP.");
         } finally {
             setEmailSubmitting(false);
         }
@@ -165,15 +181,19 @@ export default function SettingsPage() {
         setEmailSuccess("");
         setEmailSubmitting(true);
         try {
-            // Later: POST /api/users/email/change/verify with { email: trimmedNewEmail, otp }
-            void otp;
+            await apiFetch("/api/users/email/change/verify", {
+                method: "POST",
+                body: { email: trimmedNewEmail, otp },
+            });
+
+            await refreshUser();
             clearEmailChangeSession();
             setEmailStep("request");
             setNewEmail("");
             setDigits(Array(OTP_LENGTH).fill(""));
             setEmailSuccess("Email successfully changed.");
-        } catch {
-            setEmailError("Invalid or expired OTP.");
+        } catch (err) {
+            setEmailError(err?.message || "Invalid or expired OTP.");
         } finally {
             setEmailSubmitting(false);
         }
@@ -187,14 +207,22 @@ export default function SettingsPage() {
         setPasswordSuccess("");
         setPasswordSubmitting(true);
         try {
-            // Later: PUT /api/users/password with:
-            // { currentPassword, newPassword, confirmationNewPassword }
+            await apiFetch("/api/users/password", {
+                method: "PUT",
+                body: {
+                    currentPassword,
+                    newPassword,
+                    confirmationNewPassword,
+                },
+            });
+
             setCurrentPassword("");
             setNewPassword("");
             setConfirmationNewPassword("");
+            setShowPasswords({ current: false, next: false, confirm: false });
             setPasswordSuccess("Password updated successfully.");
-        } catch {
-            setPasswordError("Could not update password.");
+        } catch (err) {
+            setPasswordError(err?.message || "Could not update password.");
         } finally {
             setPasswordSubmitting(false);
         }
@@ -206,13 +234,40 @@ export default function SettingsPage() {
         setDeleteError("");
         setDeleting(true);
         try {
-            // Later: DELETE /api/users/profile
-            // On success: clear AuthContext / localStorage token and redirect to "/"
-        } catch {
-            setDeleteError("Could not delete account.");
+            await apiFetch("/api/users/profile", { method: "DELETE" });
+
+            queryClient.clear();
+            await logout();
+            router.replace("/");
+        } catch (err) {
+            setDeleteError(err?.message || "Could not delete account.");
         } finally {
             setDeleting(false);
         }
+    }
+
+    if (authLoading) {
+        return (
+            <p className="py-16 text-center text-sm text-muted-foreground">
+                Loading settings...
+            </p>
+        );
+    }
+
+    if (!currentUser) {
+        return (
+            <section className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-8">
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                    Settings
+                </h1>
+                <p
+                    role="alert"
+                    className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+                >
+                    Please log in to view your settings.
+                </p>
+            </section>
+        );
     }
 
     return (

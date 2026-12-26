@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 export default function FollowListView({
     username = "",
     initialTab = "followers",
-    backHref = "/profile",
+    backHref = "/",
     followers = [],
     following = [],
     loading = false,

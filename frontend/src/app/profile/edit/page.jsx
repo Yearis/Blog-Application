@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { apiFetch } from "@/src/lib/api";
+import { useAuth } from "@/src/context/AuthContext";
+import { useQueryClient } from "@tanstack/react-query";
 
 export default function EditProfilePage() {
     // Initial snapshot from ProfileView's Edit button (or later from AuthContext)
@@ -17,6 +20,10 @@ export default function EditProfilePage() {
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
     const [submitting, setSubmitting] = useState(false);
+
+    const { currentUser, refreshUser } = useAuth();
+
+    const queryClient = useQueryClient();
 
     useEffect(() => {
         const stored = sessionStorage.getItem("editProfileInitial");
@@ -62,20 +69,36 @@ export default function EditProfilePage() {
         try {
             // Later: PATCH /api/users/profile with payload
             // Returns UserUpdateResponse (id, username, email, about, joinedDate)
-            void payload;
+            await apiFetch("/api/users/profile", {
+                method: "PATCH",
+                body: payload,
+            });
+
+            await refreshUser();
+
+            queryClient.invalidateQueries({
+                queryKey: ["api", `/api/users/${currentUser?.id}`],
+            });
+
             const updated = {
                 username: trimmedUsername,
                 about: trimmedAbout,
             };
+
             setInitialProfile(updated);
+
             sessionStorage.setItem(
                 "editProfileInitial",
                 JSON.stringify(updated),
             );
+
             setShowConfirm(false);
+
             setSuccess("Profile updated.");
-        } catch {
-            setError("Could not update profile. Please try again.");
+        } catch (err) {
+            setError(
+                err?.message || "Could not update profile. Please try again.",
+            );
         } finally {
             setSubmitting(false);
         }
@@ -101,7 +124,7 @@ export default function EditProfilePage() {
         <section className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8">
             <div className="flex items-center gap-3">
                 <Link
-                    href="/profile"
+                    href={currentUser ? `/profile/${currentUser.id}` : "/"}
                     aria-label="Back to profile"
                     className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-muted"
                 >
@@ -252,7 +275,7 @@ export default function EditProfilePage() {
 
                 <div className="flex items-center justify-end gap-2 pt-1">
                     <Link
-                        href="/profile"
+                        href={currentUser ? `/profile/${currentUser.id}` : "/"}
                         className="inline-flex h-9 items-center rounded-full border border-border bg-background px-4 text-sm font-medium text-foreground hover:bg-muted"
                     >
                         Cancel
