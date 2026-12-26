@@ -53,7 +53,6 @@ class OtpServiceImplTest {
         VerificationRequest request = new VerificationRequest();
         request.setEmail(email);
         request.setOtp(details.otp());
-        request.setVerificationTime(LocalDateTime.now());
 
         assertTrue(otpService.verifyOtp(request));
         assertNull(cache.get(email));
@@ -69,10 +68,11 @@ class OtpServiceImplTest {
         OtpDetails details = cache.get(email);
         assertNotNull(details);
 
+        cache.put(email, new OtpDetails(details.otp(), LocalDateTime.now().minusMinutes(1), 0));
+
         VerificationRequest request = new VerificationRequest();
         request.setEmail(email);
         request.setOtp(details.otp());
-        request.setVerificationTime(LocalDateTime.now().plusMinutes(10));
 
         assertThrows(BadRequestException.class, () -> otpService.verifyOtp(request));
         assertNull(cache.get(email));
@@ -89,7 +89,6 @@ class OtpServiceImplTest {
         VerificationRequest request = new VerificationRequest();
         request.setEmail(email);
         request.setOtp("000000");
-        request.setVerificationTime(LocalDateTime.now());
 
         assertFalse(otpService.verifyOtp(request));
         assertNotNull(cache.get(email));
@@ -100,7 +99,6 @@ class OtpServiceImplTest {
         VerificationRequest request = new VerificationRequest();
         request.setEmail("none@example.com");
         request.setOtp("123456");
-        request.setVerificationTime(LocalDateTime.now());
 
         assertThrows(BadRequestException.class, () -> otpService.verifyOtp(request));
     }

@@ -5,12 +5,12 @@ import com.yearis.blog_application.entity.Post;
 import com.yearis.blog_application.entity.Role;
 import com.yearis.blog_application.entity.User;
 import com.yearis.blog_application.enums.NotificationType;
+import com.yearis.blog_application.event.PostCreatedEvent;
 import com.yearis.blog_application.exception.BadRequestException;
-import com.yearis.blog_application.exception.UnAuthenticatedException;
+import com.yearis.blog_application.exception.UnauthorizedAccessException;
 import com.yearis.blog_application.mappers.PostMapper;
 import com.yearis.blog_application.payload.request.PostRequest;
 import com.yearis.blog_application.payload.request.PostUpdateRequest;
-import com.yearis.blog_application.repository.FollowRepository;
 import com.yearis.blog_application.repository.LikeRepository;
 import com.yearis.blog_application.repository.PostRepository;
 import com.yearis.blog_application.repository.SaveRepository;
@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -47,7 +48,7 @@ class PostServiceImplTest {
     @Mock
     private PostMapper postMapper;
     @Mock
-    private FollowRepository followRepository;
+    private ApplicationEventPublisher eventPublisher;
     @Mock
     private NotificationService notificationService;
     @Mock
@@ -65,7 +66,7 @@ class PostServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        postService = new PostServiceImpl(postRepository, userRepository, likeRepository, postMapper, followRepository, notificationService, recommendationService, saveRepository, historyService);
+        postService = new PostServiceImpl(postRepository, userRepository, likeRepository, postMapper, eventPublisher, notificationService, recommendationService, saveRepository, historyService);
         SecurityContextHolder.setContext(securityContext);
     }
 
@@ -74,6 +75,7 @@ class PostServiceImplTest {
             user.setRoles(Collections.emptySet());
         }
         when(securityContext.getAuthentication()).thenReturn(authentication);
+        when(authentication.isAuthenticated()).thenReturn(true);
         when(authentication.getName()).thenReturn(user.getUsername());
         when(userRepository.findByUsernameOrEmail(user.getUsername(), user.getUsername())).thenReturn(Optional.of(user));
     }
@@ -96,13 +98,12 @@ class PostServiceImplTest {
 
         when(postMapper.mapToEntity(request)).thenReturn(post);
         when(postRepository.save(post)).thenReturn(post);
-        when(followRepository.getUnmutedFollowersById(1L)).thenReturn(Collections.emptyList());
 
         postService.createPost(request);
 
         verify(postRepository, times(1)).save(post);
         verify(likeRepository, times(1)).save(any(Like.class));
-        verify(recommendationService, times(1)).savePostVector(eq(10L), anyString());
+        verify(eventPublisher, times(1)).publishEvent(any(PostCreatedEvent.class));
     }
 
     @Test
@@ -158,7 +159,7 @@ class PostServiceImplTest {
 
         PostUpdateRequest request = new PostUpdateRequest();
 
-        assertThrows(UnAuthenticatedException.class, () -> postService.updatePost(request, 10L));
+        assertThrows(UnauthorizedAccessException.class, () -> postService.updatePost(request, 10L));
     }
 
     @Test
@@ -249,7 +250,7 @@ class PostServiceImplTest {
         currentUser.setUsername("user1");
         mockCurrentUser(currentUser);
 
-        assertThrows(UnAuthenticatedException.class, () -> postService.findLikedPostsByUserId(2L, 0, 10));
+        assertThrows(UnauthorizedAccessException.class, () -> postService.findLikedPostsByUserId(2L, 0, 10));
     }
 
     @Test
@@ -259,6 +260,6 @@ class PostServiceImplTest {
         currentUser.setUsername("user1");
         mockCurrentUser(currentUser);
 
-        assertThrows(UnAuthenticatedException.class, () -> postService.findSavedPostsByUserId(2L, 0, 10));
+        assertThrows(UnauthorizedAccessException.class, () -> postService.findSavedPostsByUserId(2L, 0, 10));
     }
 }
