@@ -1,18 +1,107 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import PostCard from "@/src/components/cards/PostCard";
 import CommentCard from "@/src/components/cards/CommentCard";
+import { useAuth } from "@/src/context/AuthContext";
+import { apiFetch } from "@/src/lib/api";
 
-function LikedList({
-    posts = [],
-    comments = [],
-    currentUser = null,
-    loading = false,
-    error = "",
-}) {
+function LikedList() {
+    const { currentUser, loading: authLoading } = useAuth();
+
     const [activeTab, setActiveTab] = useState("posts"); // "posts" | "comments"
+
+    const [posts, setPosts] = useState([]);
+    const [postLoading, setPostLoading] = useState(true);
+    const [postError, setPostError] = useState(null);
+
+    const [comments, setComments] = useState([]);
+    const [commentLoading, setCommentLoading] = useState(true);
+    const [commentError, setCommentError] = useState(null);
+
+    useEffect(() => {
+        if (authLoading || !currentUser) return;
+
+        let postCancelled = false;
+        let commentCancelled = false;
+
+        async function fetchPosts() {
+            setPostLoading(true);
+            setPostError(null);
+
+            try {
+                const data = await apiFetch(
+                    `/api/users/${currentUser.id}/liked-posts`,
+                );
+
+                if (!postCancelled) {
+                    setPosts(data);
+                }
+            } catch (err) {
+                if (!postCancelled) {
+                    setPosts([]);
+                    setPostError(err.message || "Failed to load feed.");
+                }
+            } finally {
+                if (!postCancelled) {
+                    setPostLoading(false);
+                }
+            }
+        }
+
+        async function fetchComments() {
+            setCommentLoading(true);
+            setCommentError(null);
+
+            try {
+                const data = await apiFetch(
+                    `/api/users/${currentUser.id}/liked-comments`,
+                );
+
+                if (!commentCancelled) {
+                    setComments(data);
+                }
+            } catch (err) {
+                if (!commentCancelled) {
+                    setComments([]);
+                    setCommentError(err.message || "Failed to load feed.");
+                }
+            } finally {
+                if (!commentCancelled) {
+                    setCommentLoading(false);
+                }
+            }
+        }
+
+        fetchPosts();
+        fetchComments();
+
+        return () => {
+            postCancelled = true;
+            commentCancelled = true;
+        };
+    }, [currentUser, authLoading]);
+
+    const loading =
+        authLoading || (activeTab === "posts" ? postLoading : commentLoading);
+    const error = activeTab === "posts" ? postError : commentError;
+
+    if (!authLoading && !currentUser) {
+        return (
+            <section className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6">
+                <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                    Liked
+                </h1>
+                <p
+                    role="alert"
+                    className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+                >
+                    Please log in to view this page.
+                </p>
+            </section>
+        );
+    }
 
     return (
         <section className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6">
@@ -38,6 +127,7 @@ function LikedList({
                 >
                     Posts
                 </Button>
+
                 <Button
                     type="button"
                     variant="ghost"
@@ -112,6 +202,5 @@ function LikedList({
 }
 
 export default function LikedPage() {
-    // Wire to GET /api/users/{userId}/liked-posts and /liked-comments
-    return <LikedList posts={[]} comments={[]} currentUser={null} />;
+    return <LikedList />;
 }

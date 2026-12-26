@@ -15,14 +15,7 @@ export default function FollowingPage() {
 
     useEffect(() => {
         // wait for /me to fetch
-        if (authLoading) return;
-
-        if (!currentUser) {
-            setPosts([]);
-            setFeedLoading(false);
-            setFeedError("Please log in to view this page.");
-            return;
-        }
+        if (authLoading || !currentUser) return;
 
         let cancelled = false;
 
@@ -54,6 +47,19 @@ export default function FollowingPage() {
             cancelled = true;
         };
     }, [currentUser, authLoading]);
+
+    if (!authLoading && !currentUser) {
+        return (
+            <PostFeed
+                title="Following"
+                description="Latest posts from people you follow."
+                posts={[]}
+                currentUser={null}
+                loading={false}
+                error="Please log in to view this page."
+            />
+        );
+    }
 
     return (
         <PostFeed
