@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import {
     ArrowBigUp,
-    ArrowBigDown,
     MessageSquare,
     Share2,
     Pencil,
@@ -14,6 +15,7 @@ import {
     Bookmark,
 } from "lucide-react";
 import { formatRelativeTime } from "@/src/lib/formatDate";
+import { apiFetch } from "@/src/lib/api";
 import { Button } from "@/components/ui/button";
 
 export default function PostCard({
@@ -21,26 +23,135 @@ export default function PostCard({
     currentUser = null,
     isFullView = false,
 }) {
-    //  local state until backend APIs are wired up
-    const [vote, setVote] = useState(null); // "up" | "down" | null
-    const [saved, setSaved] = useState(false);
+    const router = useRouter();
+    const queryClient = useQueryClient();
+
+    // Temporary optimistic overrides cleared once the server responds
+    const [optimisticLike, setOptimisticLike] = useState(null); // { isLiked, likes } | null
+    const [optimisticSaved, setOptimisticSaved] = useState(null); // boolean | null
+    const [deleting, setDeleting] = useState(false);
     const [copied, setCopied] = useState(false);
 
-    const isOwner = currentUser?.id != null && currentUser.id === post.authorId;
+    const isOwner =
+        currentUser?.id != null && currentUser.id === post.authorId;
 
-    const displayedLikes =
-        post.likes + (vote === "up" ? 1 : vote === "down" ? -1 : 0);
+    const isLiked = optimisticLike?.isLiked ?? Boolean(post.isLiked);
+    const displayedLikes = optimisticLike?.likes ?? post.likes;
+    const isSaved = optimisticSaved ?? Boolean(post.isSaved);
 
-    function handleUpvote() {
-        setVote((prev) => (prev === "up" ? null : "up"));
+    async function handleToggleLike() {
+        if (!currentUser) {
+            router.push("/login");
+            return;
+        }
+
+        const nextLiked = !isLiked;
+        const nextLikes = Math.max(0, displayedLikes + (nextLiked ? 1 : -1));
+
+        setOptimisticLike({ isLiked: nextLiked, likes: nextLikes });
+
+        try {
+            const res = await apiFetch(`/api/posts/${post.id}/like`, {
+                method: "POST",
+            });
+
+            // Sync with authoritative LikeResponse { isLiked, likes }
+            if (res && typeof res.likes === "number") {
+                setOptimisticLike({
+                    isLiked: Boolean(res.isLiked),
+                    likes: res.likes,
+                });
+            }
+
+            await queryClient.invalidateQueries({
+                queryKey: ["api", `/api/posts/${post.id}`],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", `/api/users/${currentUser.id}/liked-posts`],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", "/api/feed/global"],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", "/api/feed/recommendations"],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", "/api/feed/personal"],
+            });
+        } finally {
+            setOptimisticLike(null);
+        }
     }
 
-    function handleDownvote() {
-        setVote((prev) => (prev === "down" ? null : "down"));
+    async function handleToggleSave() {
+        if (!currentUser) {
+            router.push("/login");
+            return;
+        }
+
+        const nextSaved = !isSaved;
+        setOptimisticSaved(nextSaved);
+
+        try {
+            await apiFetch(`/api/posts/${post.id}/save`, {
+                method: "POST",
+            });
+
+            await queryClient.invalidateQueries({
+                queryKey: ["api", `/api/posts/${post.id}`],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", `/api/users/${currentUser.id}/saved-posts`],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", "/api/feed/global"],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", "/api/feed/recommendations"],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", "/api/feed/personal"],
+            });
+        } finally {
+            setOptimisticSaved(null);
+        }
     }
 
-    function handleSave() {
-        setSaved((prev) => !prev);
+    async function handleDelete() {
+        if (!currentUser || deleting) return;
+        if (!window.confirm("Delete this post?")) return;
+
+        setDeleting(true);
+        try {
+            await apiFetch(`/api/posts/${post.id}`, {
+                method: "DELETE",
+            });
+
+            queryClient.invalidateQueries({
+                queryKey: ["api", "/api/feed/global"],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", "/api/feed/recommendations"],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", "/api/feed/personal"],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", `/api/users/${currentUser.id}/posts`],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", `/api/users/${currentUser.id}/liked-posts`],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", `/api/users/${currentUser.id}/saved-posts`],
+            });
+
+            if (isFullView) {
+                router.replace("/");
+            }
+        } finally {
+            setDeleting(false);
+        }
     }
 
     async function handleShare() {
@@ -89,11 +200,13 @@ export default function PostCard({
                                 type="button"
                                 variant="ghost"
                                 size="xs"
+                                onClick={handleDelete}
+                                disabled={deleting}
                                 aria-label="Delete post"
                                 className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                             >
                                 <Trash2 className="h-3.5 w-3.5" />
-                                Delete
+                                {deleting ? "Deleting..." : "Delete"}
                             </Button>
                         </>
                     ) : (
@@ -136,57 +249,35 @@ export default function PostCard({
                     {post.content}
                 </div>
             ) : (
-                <Link href={`/post/${post.id}`} className="block mb-4">
+                <Link href={`/post/${post.id}`} className="mb-4 block">
                     <p className="line-clamp-5 whitespace-pre-line text-sm leading-relaxed text-foreground/90">
                         {post.content}
                     </p>
                 </Link>
             )}
 
-            {/* vote Buttons */}
+            {/* Action buttons */}
             <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex items-center rounded-full border border-border bg-secondary/50">
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={handleUpvote}
-                        aria-label="Upvote"
-                        aria-pressed={vote === "up"}
-                        className={`rounded-l-full rounded-r-none px-3 ${
-                            vote === "up"
-                                ? "text-orange-600 hover:text-orange-600"
-                                : "text-foreground"
-                        }`}
-                    >
-                        <ArrowBigUp
-                            className="h-5 w-5"
-                            fill={vote === "up" ? "currentColor" : "none"}
-                        />
-                        <span>{displayedLikes}</span>
-                    </Button>
-
-                    <span className="h-4 w-px bg-border" />
-
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={handleDownvote}
-                        aria-label="Downvote"
-                        aria-pressed={vote === "down"}
-                        className={`rounded-r-full rounded-l-none px-2.5 ${
-                            vote === "down"
-                                ? "text-blue-600 hover:text-blue-600"
-                                : "text-foreground"
-                        }`}
-                    >
-                        <ArrowBigDown
-                            className="h-5 w-5"
-                            fill={vote === "down" ? "currentColor" : "none"}
-                        />
-                    </Button>
-                </div>
+                {/* Single Like toggle button */}
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleToggleLike}
+                    aria-label={isLiked ? "Unlike post" : "Like post"}
+                    aria-pressed={isLiked}
+                    className={`rounded-full px-3 ${
+                        isLiked
+                            ? "border-orange-500/40 bg-orange-500/10 text-orange-600 hover:bg-orange-500/20 hover:text-orange-600"
+                            : "text-foreground"
+                    }`}
+                >
+                    <ArrowBigUp
+                        className="h-5 w-5"
+                        fill={isLiked ? "currentColor" : "none"}
+                    />
+                    <span>{displayedLikes}</span>
+                </Button>
 
                 {/* Comments button */}
                 <Link
@@ -202,18 +293,18 @@ export default function PostCard({
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={handleSave}
-                    aria-label={saved ? "Unsave post" : "Save post"}
-                    aria-pressed={saved}
+                    onClick={handleToggleSave}
+                    aria-label={isSaved ? "Unsave post" : "Save post"}
+                    aria-pressed={isSaved}
                     className={`rounded-full px-3 ${
-                        saved ? "text-primary" : "text-foreground"
+                        isSaved ? "text-primary" : "text-foreground"
                     }`}
                 >
                     <Bookmark
                         className="h-4 w-4"
-                        fill={saved ? "currentColor" : "none"}
+                        fill={isSaved ? "currentColor" : "none"}
                     />
-                    <span>{saved ? "Saved" : "Save"}</span>
+                    <span>{isSaved ? "Saved" : "Save"}</span>
                 </Button>
 
                 {/* Share button */}

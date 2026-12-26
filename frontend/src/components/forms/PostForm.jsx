@@ -1,6 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+
 import { Button } from "@/components/ui/button";
+import { apiFetch } from "@/src/lib/api";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -41,15 +45,20 @@ function getContentError(value) {
 
 export default function PostForm({
     isEditing = false,
+    postId = null,
     initialTitle = "",
     initialContent = "",
 }) {
     const [title, setTitle] = useState(initialTitle ?? "");
     const [content, setContent] = useState(initialContent ?? "");
     const [touched, setTouched] = useState({ title: false, content: false });
-    // const [serverError, setServerError] = useState({});
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const [error, setError] = useState("");
+
     const [submitting, setSubmitting] = useState(false);
+
+    const queryClient = useQueryClient();
+
+    const router = useRouter();
 
     const titleError = !isEditing && touched.title ? getTitleError(title) : "";
 
@@ -61,8 +70,52 @@ export default function PostForm({
         ? content.trim().length >= 20 && hasChanges
         : title.trim().length >= 10 && content.trim().length >= 20;
 
-    function handleSubmit(e) {
+    async function handleSubmit(e) {
         e.preventDefault();
+
+        if (!available || submitting) return;
+
+        setError("");
+        setSubmitting(true);
+
+        try {
+            if (isEditing) {
+                await apiFetch(`/api/posts/${postId}`, {
+                    method: "PUT",
+                    body: { content: content.trim() },
+                });
+
+                queryClient.invalidateQueries({
+                    queryKey: ["api", `/api/posts/${postId}`],
+                });
+                queryClient.invalidateQueries({
+                    queryKey: ["api", "/api/feed/global"],
+                });
+                queryClient.invalidateQueries({
+                    queryKey: ["api", "/api/feed/recommendations"],
+                });
+
+                router.push(`/post/${postId}`);
+            } else {
+                const created = await apiFetch("/api/posts", {
+                    method: "POST",
+                    body: { title: title.trim(), content: content.trim() },
+                });
+
+                queryClient.invalidateQueries({
+                    queryKey: ["api", "/api/feed/global"],
+                });
+                queryClient.invalidateQueries({
+                    queryKey: ["api", "/api/feed/recommendations"],
+                });
+
+                router.push(`/post/${created.id}`);
+            }
+        } catch (err) {
+            setError(err?.message || "Something went wrong.");
+        } finally {
+            setSubmitting(false);
+        }
     }
 
     return (
@@ -183,8 +236,15 @@ export default function PostForm({
                     </div>
                 </div>
 
-                {/* for any server error it shows up here when we click post button */}
-                {/* {} */}
+                {/* Server error alert */}
+                {error && (
+                    <p
+                        role="alert"
+                        className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+                    >
+                        {error}
+                    </p>
+                )}
 
                 {/* Actions */}
                 <div className="flex items-center justify-end pt-1">
