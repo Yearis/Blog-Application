@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import {
     Minus,
     Plus,
@@ -9,45 +11,191 @@ import {
     Pencil,
     Flag,
     ArrowBigUp,
-    ArrowBigDown,
     MessageSquare,
     Bookmark,
+    ChevronDown,
+    ChevronUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatRelativeTime } from "@/src/lib/formatDate";
 import CommentForm from "@/src/components/forms/CommentForm";
+import { apiFetch } from "@/src/lib/api";
+import { useInfiniteApiData } from "@/src/hooks/useInfiniteApiData";
 
-export default function CommentCard({
-    comment,
-    currentUser = null,
-    onReply,
-    onEdit,
-}) {
+export default function CommentCard({ comment, currentUser = null }) {
+    const router = useRouter();
+    const queryClient = useQueryClient();
+
     const [collapsed, setCollapsed] = useState(false);
-    const [vote, setVote] = useState(null); // "up" | "down" | null
-    const [saved, setSaved] = useState(false);
     const [replyOpen, setReplyOpen] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
+    const [showReplies, setShowReplies] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+
+    const [optimisticLike, setOptimisticLike] = useState(null); // { isLiked, likes } | null
+    const [optimisticSaved, setOptimisticSaved] = useState(null); // boolean | null
+
+    const repliesPath = `/api/posts/${comment.postId}/comments/${comment.id}/replies`;
+
+    const {
+        data: replies,
+        loading: repliesLoading,
+        loadingMore: repliesLoadingMore,
+        error: repliesError,
+        hasMore: hasMoreReplies,
+        loadMore: loadMoreReplies,
+    } = useInfiniteApiData(repliesPath, {
+        pageSize: 10,
+        enabled: !collapsed && showReplies,
+    });
 
     const isOwner =
         currentUser?.id != null && currentUser.id === comment.authorId;
 
-    const displayedLikes =
-        comment.likes + (vote === "up" ? 1 : vote === "down" ? -1 : 0);
+    const isLiked = optimisticLike?.isLiked ?? Boolean(comment.isLiked);
+    const displayedLikes = optimisticLike?.likes ?? comment.likes;
+    const isSaved = optimisticSaved ?? Boolean(comment.isSaved);
 
-    const replies = comment.replies ?? [];
+    function invalidateCommentLists() {
+        const prefix = `/api/posts/${comment.postId}/comments`;
 
-    function handleUpvote() {
-        setVote((prev) => (prev === "up" ? null : "up"));
+        queryClient.invalidateQueries({
+            predicate: (query) =>
+                Array.isArray(query.queryKey) &&
+                query.queryKey[0] === "api" &&
+                typeof query.queryKey[1] === "string" &&
+                query.queryKey[1].startsWith(prefix),
+        });
     }
 
-    function handleDownvote() {
-        setVote((prev) => (prev === "down" ? null : "down"));
+    async function handleToggleLike() {
+        if (!currentUser) {
+            router.push("/login");
+            return;
+        }
+
+        const nextLiked = !isLiked;
+        const nextLikes = Math.max(0, displayedLikes + (nextLiked ? 1 : -1));
+        setOptimisticLike({ isLiked: nextLiked, likes: nextLikes });
+
+        try {
+            const res = await apiFetch(
+                `/api/posts/${comment.postId}/comments/${comment.id}/like`,
+                { method: "POST" },
+            );
+
+            if (res && typeof res.likes === "number") {
+                setOptimisticLike({
+                    isLiked: Boolean(res.isLiked),
+                    likes: res.likes,
+                });
+            }
+
+            await invalidateCommentLists();
+
+            queryClient.invalidateQueries({
+                queryKey: [
+                    "api",
+                    `/api/users/${currentUser.id}/liked-comments`,
+                ],
+            });
+        } finally {
+            setOptimisticLike(null);
+        }
     }
 
-    async function handleReplySubmit({ body, parentId }) {
-        await onReply?.({ body, parentId });
+    async function handleToggleSave() {
+        if (!currentUser) {
+            router.push("/login");
+            return;
+        }
+
+        const nextSaved = !isSaved;
+        setOptimisticSaved(nextSaved);
+
+        try {
+            await apiFetch(
+                `/api/posts/${comment.postId}/comments/${comment.id}/save`,
+                { method: "POST" },
+            );
+
+            await invalidateCommentLists();
+            queryClient.invalidateQueries({
+                queryKey: [
+                    "api",
+                    `/api/users/${currentUser.id}/saved-comments`,
+                ],
+            });
+        } finally {
+            setOptimisticSaved(null);
+        }
+    }
+
+    async function handleReplySubmit({ body }) {
+        if (!currentUser) {
+            router.push("/login");
+            return;
+        }
+
+        await apiFetch(`/api/posts/${comment.postId}/comments`, {
+            method: "POST",
+            body: { body, parentId: comment.id },
+        });
+
+        setShowReplies(true);
+
         setReplyOpen(false);
+
+        await queryClient.invalidateQueries({
+            queryKey: ["api", repliesPath],
+        });
+    }
+
+    async function handleEditSubmit({ body }) {
+        if (!currentUser) {
+            router.push("/login");
+            return;
+        }
+
+        await apiFetch(`/api/posts/${comment.postId}/comments/${comment.id}`, {
+            method: "PUT",
+            body: { body, parentId: comment.parentId ?? null },
+        });
+
+        setIsEditing(false);
+
+        await invalidateCommentLists();
+    }
+
+    async function handleDelete() {
+        if (!currentUser || deleting) return;
+        if (!window.confirm("Delete this comment?")) return;
+
+        setDeleting(true);
+        try {
+            await apiFetch(
+                `/api/posts/${comment.postId}/comments/${comment.id}`,
+                { method: "DELETE" },
+            );
+
+            await invalidateCommentLists();
+
+            queryClient.invalidateQueries({
+                queryKey: [
+                    "api",
+                    `/api/users/${currentUser.id}/liked-comments`,
+                ],
+            });
+
+            queryClient.invalidateQueries({
+                queryKey: [
+                    "api",
+                    `/api/users/${currentUser.id}/saved-comments`,
+                ],
+            });
+        } finally {
+            setDeleting(false);
+        }
     }
 
     return (
@@ -70,13 +218,13 @@ export default function CommentCard({
                     )}
                 </Button>
 
-                {/* vertical bar  */}
-                {!collapsed && replies.length > 0 && (
+                {/* Reddit-style vertical thread bar */}
+                {!collapsed && showReplies && replies.length > 0 && (
                     <button
                         type="button"
                         onClick={() => setCollapsed(true)}
                         aria-label="Collapse thread"
-                        className="mt-1 w-4 flex-1 cursor-pointer group flex justify-center"
+                        className="group mt-1 flex w-4 flex-1 cursor-pointer justify-center"
                     >
                         <span className="h-full w-px bg-border transition-colors group-hover:bg-foreground/50" />
                     </button>
@@ -105,11 +253,12 @@ export default function CommentCard({
                     <div className="flex items-center gap-1">
                         {collapsed ? (
                             isOwner && (
-                                // delete btn for when cmt is collapsed
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="icon-xs"
+                                    onClick={handleDelete}
+                                    disabled={deleting}
                                     aria-label="Delete comment"
                                     className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                 >
@@ -133,15 +282,16 @@ export default function CommentCard({
                                     type="button"
                                     variant="ghost"
                                     size="xs"
+                                    onClick={handleDelete}
+                                    disabled={deleting}
                                     aria-label="Delete comment"
                                     className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                 >
                                     <Trash2 className="h-3 w-3" />
-                                    Delete
+                                    {deleting ? "Deleting..." : "Delete"}
                                 </Button>
                             </>
                         ) : (
-                            // when not owner
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -163,10 +313,7 @@ export default function CommentCard({
                                     isEditing={true}
                                     initialBody={comment.body}
                                     onCancel={() => setIsEditing(false)}
-                                    onSubmitComment={async ({ body }) => {
-                                        await onEdit?.(comment.id, body);
-                                        setIsEditing(false);
-                                    }}
+                                    onSubmitComment={handleEditSubmit}
                                 />
                             </div>
                         ) : (
@@ -175,59 +322,33 @@ export default function CommentCard({
                             </p>
                         )}
 
-                        {/* buttons */}
+                        {/* Action buttons */}
                         {!isEditing && (
                             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                                <div className="inline-flex items-center rounded-full border border-border bg-secondary/50">
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="xs"
-                                        onClick={handleUpvote}
-                                        aria-label="Upvote comment"
-                                        aria-pressed={vote === "up"}
-                                        className={`rounded-l-full rounded-r-none px-2 ${
-                                            vote === "up"
-                                                ? "text-orange-600 hover:text-orange-600"
-                                                : "text-foreground"
-                                        }`}
-                                    >
-                                        <ArrowBigUp
-                                            className="h-4 w-4"
-                                            fill={
-                                                vote === "up"
-                                                    ? "currentColor"
-                                                    : "none"
-                                            }
-                                        />
-                                        <span>{displayedLikes}</span>
-                                    </Button>
-
-                                    <span className="h-3 w-px bg-border" />
-
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="xs"
-                                        onClick={handleDownvote}
-                                        aria-label="Downvote comment"
-                                        aria-pressed={vote === "down"}
-                                        className={`rounded-r-full rounded-l-none px-1.5 ${
-                                            vote === "down"
-                                                ? "text-blue-600 hover:text-blue-600"
-                                                : "text-foreground"
-                                        }`}
-                                    >
-                                        <ArrowBigDown
-                                            className="h-4 w-4"
-                                            fill={
-                                                vote === "down"
-                                                    ? "currentColor"
-                                                    : "none"
-                                            }
-                                        />
-                                    </Button>
-                                </div>
+                                {/* Single Like toggle */}
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="xs"
+                                    onClick={handleToggleLike}
+                                    aria-label={
+                                        isLiked
+                                            ? "Unlike comment"
+                                            : "Like comment"
+                                    }
+                                    aria-pressed={isLiked}
+                                    className={`rounded-full px-2 ${
+                                        isLiked
+                                            ? "bg-orange-500/10 text-orange-600 hover:bg-orange-500/20 hover:text-orange-600"
+                                            : "text-foreground"
+                                    }`}
+                                >
+                                    <ArrowBigUp
+                                        className="h-4 w-4"
+                                        fill={isLiked ? "currentColor" : "none"}
+                                    />
+                                    <span>{displayedLikes}</span>
+                                </Button>
 
                                 {/* Reply button */}
                                 <Button
@@ -248,29 +369,52 @@ export default function CommentCard({
                                     type="button"
                                     variant="ghost"
                                     size="xs"
-                                    onClick={() => setSaved((prev) => !prev)}
+                                    onClick={handleToggleSave}
                                     aria-label={
-                                        saved
+                                        isSaved
                                             ? "Unsave comment"
                                             : "Save comment"
                                     }
-                                    aria-pressed={saved}
+                                    aria-pressed={isSaved}
                                     className={`rounded-full ${
-                                        saved
+                                        isSaved
                                             ? "text-primary"
                                             : "text-foreground"
                                     }`}
                                 >
                                     <Bookmark
                                         className="h-3.5 w-3.5"
-                                        fill={saved ? "currentColor" : "none"}
+                                        fill={isSaved ? "currentColor" : "none"}
                                     />
-                                    <span>{saved ? "Saved" : "Save"}</span>
+                                    <span>{isSaved ? "Saved" : "Save"}</span>
+                                </Button>
+
+                                {/* View / Hide replies toggle */}
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="xs"
+                                    onClick={() =>
+                                        setShowReplies((prev) => !prev)
+                                    }
+                                    className="rounded-full text-muted-foreground hover:text-foreground"
+                                >
+                                    {showReplies ? (
+                                        <>
+                                            <ChevronUp className="h-3.5 w-3.5" />
+                                            <span>Hide replies</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <ChevronDown className="h-3.5 w-3.5" />
+                                            <span>View replies</span>
+                                        </>
+                                    )}
                                 </Button>
                             </div>
                         )}
 
-                        {/* reply form for cmt */}
+                        {/* Inline reply composer */}
                         {replyOpen && (
                             <div className="mt-3">
                                 <CommentForm
@@ -282,18 +426,56 @@ export default function CommentCard({
                             </div>
                         )}
 
-                        {/* Nested child replies */}
-                        {replies.length > 0 && (
+                        {/* Lazy-loaded nested child replies */}
+                        {showReplies && (
                             <div className="mt-3 flex flex-col gap-3">
+                                {repliesLoading && (
+                                    <p className="text-xs text-muted-foreground">
+                                        Loading replies...
+                                    </p>
+                                )}
+
+                                {repliesError && (
+                                    <p
+                                        role="alert"
+                                        className="text-xs text-destructive"
+                                    >
+                                        {repliesError}
+                                    </p>
+                                )}
+
+                                {!repliesLoading &&
+                                    !repliesError &&
+                                    replies.length === 0 && (
+                                        <p className="text-xs text-muted-foreground">
+                                            No replies yet.
+                                        </p>
+                                    )}
+
                                 {replies.map((reply) => (
                                     <CommentCard
                                         key={reply.id}
                                         comment={reply}
                                         currentUser={currentUser}
-                                        onReply={onReply}
-                                        onEdit={onEdit}
                                     />
                                 ))}
+
+                                {hasMoreReplies && (
+                                    <div className="pt-1">
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="xs"
+                                            onClick={loadMoreReplies}
+                                            disabled={repliesLoadingMore}
+                                            className="rounded-full text-muted-foreground hover:text-foreground"
+                                        >
+                                            {repliesLoadingMore
+                                                ? "Loading replies..."
+                                                : "Load more replies"}
+                                        </Button>
+                                    </div>
+                                )}
                             </div>
                         )}
                     </>

@@ -1,145 +1,52 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
 import CommentForm from "@/src/components/forms/CommentForm";
 import CommentCard from "@/src/components/cards/CommentCard";
+import { useAuth } from "@/src/context/AuthContext";
+import { apiFetch } from "@/src/lib/api";
+import { useInfiniteApiData } from "@/src/hooks/useInfiniteApiData";
 
-function addReplyToTree(list, parentId, newComment) {
-    return list.map((comment) => {
-        if (comment.id === parentId) {
-            return {
-                ...comment,
-                replies: [...(comment.replies ?? []), newComment],
-            };
-        }
-
-        if (comment.replies?.length > 0) {
-            return {
-                ...comment,
-                replies: addReplyToTree(comment.replies, parentId, newComment),
-            };
-        }
-
-        return comment;
-    });
-}
-
-function editCommentInTree(list, commentId, newBody) {
-    return list.map((comment) => {
-        if (comment.id === commentId) {
-            return {
-                ...comment,
-                body: newBody,
-                isEdited: true,
-            };
-        }
-
-        if (comment.replies?.length > 0) {
-            return {
-                ...comment,
-                replies: editCommentInTree(comment.replies, commentId, newBody),
-            };
-        }
-
-        return comment;
-    });
-}
-
-function createInitialMockComments(postId) {
-    return [
-        {
-            id: 101,
-            body: "Clean separation between PostCard preview and full view. The vertical thread lines make nested replies so much easier to read!",
-            createdDate: new Date(Date.now() - 90 * 60 * 1000).toISOString(),
-            isEdited: false,
-            likes: 14,
-            authorId: 2,
-            authorName: "alex",
-            postId,
-            parentId: null,
-            replies: [
-                {
-                    id: 102,
-                    body: "Agreed! Also collapsing a thread with the minus button keeps long discussions super tidy.",
-                    createdDate: new Date(
-                        Date.now() - 45 * 60 * 1000,
-                    ).toISOString(),
-                    isEdited: true,
-                    likes: 6,
-                    authorId: 1,
-                    authorName: "yearis",
-                    postId,
-                    parentId: 101,
-                    replies: [
-                        {
-                            id: 103,
-                            body: "Testing a 3rd level nested reply just to see how the indent and lines look.",
-                            createdDate: new Date(
-                                Date.now() - 12 * 60 * 1000,
-                            ).toISOString(),
-                            isEdited: false,
-                            likes: 2,
-                            authorId: 3,
-                            authorName: "sam",
-                            postId,
-                            parentId: 102,
-                            replies: [],
-                        },
-                    ],
-                },
-            ],
-        },
-        {
-            id: 104,
-            body: "Can't wait to see this wired up to the real Spring Boot endpoints and SSE notifications.",
-            createdDate: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
-            isEdited: false,
-            likes: 3,
-            authorId: 4,
-            authorName: "maya",
-            postId,
-            parentId: null,
-            replies: [],
-        },
-    ];
-}
-
-export default function CommentSection({ postId, currentUser = null }) {
-    const [comments, setComments] = useState(() =>
-        createInitialMockComments(postId),
-    );
+export default function CommentSection({ postId }) {
     const [sortBy, setSortBy] = useState("default"); // "default" | "bylikes" | "time"
 
-    async function handleAddComment({ body, parentId }) {
-        // later api will be called here
-        const newComment = {
-            id: Date.now(),
-            body,
-            createdDate: new Date().toISOString(),
-            isEdited: false,
-            likes: 0,
-            authorId: currentUser?.id ?? 1,
-            authorName: currentUser?.username ?? "you",
-            postId,
-            parentId,
-            replies: [],
-        };
+    const { currentUser } = useAuth();
+    const router = useRouter();
+    const queryClient = useQueryClient();
 
-        if (parentId === null) {
-            setComments((prev) => [newComment, ...prev]);
-        } else {
-            setComments((prev) => addReplyToTree(prev, parentId, newComment));
+    const commentsPath = `/api/posts/${postId}/comments?sortBy=${sortBy}`;
+
+    const {
+        data: comments,
+        loading,
+        loadingMore,
+        error,
+        hasMore,
+        loadMore,
+    } = useInfiniteApiData(commentsPath, { pageSize: 10 });
+
+    async function handleAddComment({ body }) {
+        if (!currentUser) {
+            router.push("/login");
+            return;
         }
-    }
 
-    async function handleEditComment(commentId, body) {
-        // later: PUT /api/posts/{postId}/comments/{commentId} with { body }
-        setComments((prev) => editCommentInTree(prev, commentId, body));
+        await apiFetch(`/api/posts/${postId}/comments`, {
+            method: "POST",
+            body: { body, parentId: null },
+        });
+
+        await queryClient.invalidateQueries({
+            queryKey: ["api", commentsPath],
+        });
     }
 
     return (
         <section id="comments" className="flex flex-col gap-5">
-            {/* Top-level comment  (parentId = null) */}
+            {/* Top-level comment composer (parentId = null) */}
             <CommentForm
                 parentId={null}
                 placeholder="Add a comment..."
@@ -166,18 +73,53 @@ export default function CommentSection({ postId, currentUser = null }) {
                 </label>
             </div>
 
-            {/* Nested comment list */}
-            <div className="flex flex-col gap-4">
-                {comments.map((comment) => (
-                    <CommentCard
-                        key={comment.id}
-                        comment={comment}
-                        currentUser={currentUser}
-                        onReply={handleAddComment}
-                        onEdit={handleEditComment}
-                    />
-                ))}
-            </div>
+            {error && (
+                <p
+                    role="alert"
+                    className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+                >
+                    {error}
+                </p>
+            )}
+
+            {loading && (
+                <p className="py-4 text-center text-sm text-muted-foreground">
+                    Loading comments...
+                </p>
+            )}
+
+            {!loading && !error && comments.length === 0 && (
+                <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+                    No comments yet. Be the first to share your thoughts!
+                </div>
+            )}
+
+            {/* Comment list */}
+            {!loading && comments.length > 0 && (
+                <div className="flex flex-col gap-4">
+                    {comments.map((comment) => (
+                        <CommentCard
+                            key={comment.id}
+                            comment={comment}
+                            currentUser={currentUser}
+                        />
+                    ))}
+
+                    {hasMore && (
+                        <div className="flex justify-center pt-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={loadMore}
+                                disabled={loadingMore}
+                                className="rounded-full px-6"
+                            >
+                                {loadingMore ? "Loading..." : "Load more"}
+                            </Button>
+                        </div>
+                    )}
+                </div>
+            )}
         </section>
     );
 }
