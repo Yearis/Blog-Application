@@ -4,6 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
+import { apiFetch } from "@/src/lib/api";
+import { useAuth } from "@/src/context/AuthContext";
 
 export default function LoginPage() {
     const [usernameOrEmail, setUsernameOrEmail] = useState("");
@@ -11,6 +14,9 @@ export default function LoginPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState("");
     const [submitting, setSubmitting] = useState(false);
+
+    const router = useRouter();
+    const { refreshUser } = useAuth();
 
     const canSubmit = usernameOrEmail.trim().length > 0 && password.length > 0;
 
@@ -21,10 +27,21 @@ export default function LoginPage() {
         setError("");
         setSubmitting(true);
         try {
-            // Later: POST /api/auth/login with { usernameOrEmail: usernameOrEmail.trim(), password }
-            // Save returned JWT token in AuthContext / localStorage and redirect to "/"
-        } catch {
-            setError("Invalid credentials. Please try again.");
+            await apiFetch("/api/auth/login", {
+                method: "POST",
+                body: {
+                    usernameOrEmail: usernameOrEmail.trim(),
+                    password,
+                },
+            });
+
+            // once logged in refresh user/load user
+            await refreshUser();
+
+            // redirect to home page once the user is loaded
+            router.replace("/");
+        } catch (err) {
+            setError(err?.message || "Invalid credentials. Please try again.");
         } finally {
             setSubmitting(false);
         }

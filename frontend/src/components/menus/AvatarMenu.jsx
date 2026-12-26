@@ -1,39 +1,65 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { LogIn, LogOut, Settings, User, UserPlus } from "lucide-react";
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
-    // DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { LogOut, Settings, User } from "lucide-react";
-import Link from "next/link";
+import { useAuth } from "@/src/context/AuthContext";
 
 export default function AvatarMenu({ trigger }) {
+    const router = useRouter();
+    const { currentUser, logout } = useAuth();
+
+    async function handleLogout() {
+        await logout();
+        router.push("/login");
+    }
+
     return (
         <DropdownMenu>
             <DropdownMenuTrigger render={trigger} />
 
             <DropdownMenuContent align="end">
-                <DropdownMenuItem render={<Link href="/profile" />}>
-                    <User /> Profile
-                </DropdownMenuItem>
+                {currentUser ? (
+                    <>
+                        <DropdownMenuItem
+                            render={
+                                <Link href={`/profile/${currentUser.id}`} />
+                            }
+                        >
+                            <User /> Profile
+                        </DropdownMenuItem>
 
-                {/* <DropdownMenuSeparator /> */}
+                        <DropdownMenuItem render={<Link href="/settings" />}>
+                            <Settings /> Settings
+                        </DropdownMenuItem>
 
-                <DropdownMenuItem render={<Link href="/settings" />}>
-                    <Settings />
-                    Settings
-                </DropdownMenuItem>
+                        <DropdownMenuSeparator />
 
-                {/* <DropdownMenuSeparator /> */}
+                        <DropdownMenuItem
+                            variant="destructive"
+                            onClick={handleLogout}
+                        >
+                            <LogOut /> Log out
+                        </DropdownMenuItem>
+                    </>
+                ) : (
+                    <>
+                        <DropdownMenuItem render={<Link href="/login" />}>
+                            <LogIn /> Log in
+                        </DropdownMenuItem>
 
-                {/* <DropdownMenuItem variant="destructive" onClick={onLogout}> */}
-                <DropdownMenuItem variant="destructive">
-                    <LogOut />
-                    Log out
-                </DropdownMenuItem>
+                        <DropdownMenuItem render={<Link href="/register" />}>
+                            <UserPlus /> Register
+                        </DropdownMenuItem>
+                    </>
+                )}
             </DropdownMenuContent>
         </DropdownMenu>
     );
