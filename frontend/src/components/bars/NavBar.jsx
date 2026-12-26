@@ -7,8 +7,11 @@ import Notification from "@/src/components/buttons/Notification";
 import Avatar from "@/src/components/buttons/Avatar";
 import AvatarMenu from "../menus/AvatarMenu";
 import NotificationMenu from "../menus/NotificationMenu";
+import { useAuth } from "@/src/context/AuthContext";
 
 export default function NavBar() {
+    const { currentUser } = useAuth();
+
     return (
         <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80">
             <nav className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-4">
@@ -40,7 +43,7 @@ export default function NavBar() {
                     {/* <Link href="/profile" aria-label="Go to profile">
                         <Avatar />
                     </Link> */}
-                    <AvatarMenu trigger={<Avatar />} />
+                    <AvatarMenu trigger={<Avatar user={currentUser} />} />
                 </div>
             </nav>
         </header>
