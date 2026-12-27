@@ -1,11 +1,13 @@
 package com.yearis.blog_application.service.impl;
 
+import com.yearis.blog_application.entity.Like;
 import com.yearis.blog_application.entity.Post;
 import com.yearis.blog_application.entity.User;
 import com.yearis.blog_application.mappers.PostMapper;
 import com.yearis.blog_application.payload.response.PostResponse;
 import com.yearis.blog_application.repository.LikeRepository;
 import com.yearis.blog_application.repository.PostRepository;
+import com.yearis.blog_application.repository.SaveRepository;
 import com.yearis.blog_application.repository.UserRepository;
 import com.yearis.blog_application.service.HistoryService;
 import com.yearis.blog_application.service.RecommendationService;
@@ -38,8 +40,22 @@ public class RecommendationServiceImpl implements RecommendationService {
     private final RestClient qdrantClient;
     private final PostRepository postRepository;
     private final LikeRepository likeRepository;
+    private final SaveRepository saveRepository;
     private final PostMapper postMapper;
     private final HistoryService historyService;
+
+    private PostResponse toPostResponse(Post post, User viewer) {
+        PostResponse response = postMapper.mapToResponse(post);
+        if (viewer != null) {
+            int userVote = likeRepository.findByUserAndPost(viewer, post)
+                    .map(Like::getVoteValue)
+                    .orElse(0);
+            response.setUserVote(userVote);
+            response.setLiked(userVote == 1);
+            response.setSaved(saveRepository.findByUserAndPost(viewer, post).isPresent());
+        }
+        return response;
+    }
 
     private User currentUser() {
         String usernameOrEmail = Objects.requireNonNull(SecurityContextHolder.getContext().getAuthentication()).getName();
@@ -114,6 +130,10 @@ public class RecommendationServiceImpl implements RecommendationService {
 
         List<Double> ans = new ArrayList<>();
 
+        if (postIds == null || postIds.isEmpty()) {
+            return ans;
+        }
+
         String jsonBody = String.format("""
                 {
                     "ids": %s,
@@ -149,6 +169,10 @@ public class RecommendationServiceImpl implements RecommendationService {
                     }
                     count++;
                 }
+            }
+
+            if (count == 0) {
+                return ans;
             }
 
             int finalCount = count;
@@ -228,7 +252,7 @@ public class RecommendationServiceImpl implements RecommendationService {
             // fresh acc we use our global feed
             Pageable pageable = PageRequest.of(pageNo, pageSize);
             return postRepository.getGlobalFeed(pageable).stream()
-                    .map(postMapper::mapToResponse)
+                    .map(post -> toPostResponse(post, currentUser))
                     .toList();
         } else {
 
@@ -249,7 +273,7 @@ public class RecommendationServiceImpl implements RecommendationService {
         if (candidateIds.isEmpty()) {
             Pageable pageable = PageRequest.of(pageNo, pageSize);
             return postRepository.getGlobalFeed(pageable).stream()
-                    .map(postMapper::mapToResponse)
+                    .map(post -> toPostResponse(post, currentUser))
                     .toList();
         }
 
@@ -265,7 +289,7 @@ public class RecommendationServiceImpl implements RecommendationService {
         List<Post> paginatedPost = rankedPosts.subList(start, end);
 
         return paginatedPost.stream()
-                .map(postMapper::mapToResponse)
+                .map(post -> toPostResponse(post, currentUser))
                 .toList();
     }
 
@@ -300,13 +324,10 @@ public class RecommendationServiceImpl implements RecommendationService {
     @Transactional
     public List<Double> getVector(String postTitle) {
 
-        // in java \\ is \ and \" is "  we use this to clean the title
-        String cleanStr = postTitle.replace("\"", "\\\"");
-
-        String jsonBody = "{\"inputs\": \"" + cleanStr + "\"}";
+        Map<String, String> payload = Map.of("inputs", postTitle);
 
         return huggingFaceClient.post()
-                .body(jsonBody)
+                .body(payload)
                 .retrieve()
                 .body(new ParameterizedTypeReference<>() {
                 });
@@ -334,7 +355,11 @@ public class RecommendationServiceImpl implements RecommendationService {
         try {
             return CompletableFuture.supplyAsync(() -> {
                 SecurityContextHolder.setContext(context);
-                return generateHybridRecommendations(pageNo, pageSize);
+                try {
+                    return generateHybridRecommendations(pageNo, pageSize);
+                } finally {
+                    SecurityContextHolder.clearContext();
+                }
             })
                     .orTimeout(1500, TimeUnit.MILLISECONDS)
                     .join();
@@ -344,7 +369,7 @@ public class RecommendationServiceImpl implements RecommendationService {
             User currentUser = currentUser();
             org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(pageNo, pageSize);
             return postRepository.getPersonalFeedByFollowers(currentUser.getId(), pageable).stream()
-                    .map(postMapper::mapToResponse)
+                    .map(post -> toPostResponse(post, currentUser))
                     .toList();
         }
     }

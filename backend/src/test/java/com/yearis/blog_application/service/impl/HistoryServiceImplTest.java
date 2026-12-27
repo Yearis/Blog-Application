@@ -7,7 +7,9 @@ import com.yearis.blog_application.exception.ResourceNotFoundException;
 import com.yearis.blog_application.mappers.PostMapper;
 import com.yearis.blog_application.payload.response.PostResponse;
 import com.yearis.blog_application.repository.HistoryRepository;
+import com.yearis.blog_application.repository.LikeRepository;
 import com.yearis.blog_application.repository.PostRepository;
+import com.yearis.blog_application.repository.SaveRepository;
 import com.yearis.blog_application.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,6 +38,10 @@ class HistoryServiceImplTest {
     @Mock
     private HistoryRepository historyRepository;
     @Mock
+    private LikeRepository likeRepository;
+    @Mock
+    private SaveRepository saveRepository;
+    @Mock
     private PostMapper postMapper;
     @Mock
     private SecurityContext securityContext;
@@ -46,7 +52,7 @@ class HistoryServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        historyService = new HistoryServiceImpl(userRepository, postRepository, historyRepository, postMapper);
+        historyService = new HistoryServiceImpl(userRepository, postRepository, historyRepository, likeRepository, saveRepository, postMapper);
         SecurityContextHolder.setContext(securityContext);
     }
 

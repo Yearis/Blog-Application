@@ -127,6 +127,13 @@ public class AuthServiceImpl implements AuthService {
             throw new ResourceConflictException("New password and confirmation password must match");
         }
 
+        User user = userRepository.findByUsernameOrEmail(request.getEmail(), request.getEmail())
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
+            throw new BadRequestException("New password cannot be same as old password");
+        }
+
         VerificationRequest verificationRequest = new VerificationRequest();
         verificationRequest.setEmail(request.getEmail());
         verificationRequest.setOtp(request.getOtp());
@@ -134,13 +141,6 @@ public class AuthServiceImpl implements AuthService {
         boolean verified = otpService.verifyOtp(verificationRequest);
         if (!verified) {
             throw new com.yearis.blog_application.exception.InvalidOtpException("Invalid or expired OTP");
-        }
-
-        User user = userRepository.findByUsernameOrEmail(request.getEmail(), request.getEmail())
-                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
-
-        if (passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
-            throw new BadRequestException("New password cannot be same as old password");
         }
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));

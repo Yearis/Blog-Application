@@ -102,8 +102,14 @@ public class NotificationServiceImpl implements NotificationService {
     @Transactional
     public void deleteNotification(Long notificationId) {
 
+        User currentUser = currentUser();
+
         Notification notification = notificationRepository.findById(notificationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Notification", "notification Id", notificationId));
+
+        if (!notification.getRecipient().getId().equals(currentUser.getId())) {
+            throw new UnauthorizedAccessException("You cannot delete someone else's notifications");
+        }
 
         notificationRepository.delete(notification);
     }

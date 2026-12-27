@@ -6,6 +6,7 @@ import com.yearis.blog_application.mappers.PostMapper;
 import com.yearis.blog_application.payload.response.PostResponse;
 import com.yearis.blog_application.repository.LikeRepository;
 import com.yearis.blog_application.repository.PostRepository;
+import com.yearis.blog_application.repository.SaveRepository;
 import com.yearis.blog_application.repository.UserRepository;
 import com.yearis.blog_application.service.HistoryService;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,6 +46,8 @@ class RecommendationServiceImplTest {
     @Mock
     private LikeRepository likeRepository;
     @Mock
+    private SaveRepository saveRepository;
+    @Mock
     private PostMapper postMapper;
     @Mock
     private HistoryService historyService;
@@ -70,7 +73,7 @@ class RecommendationServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        recommendationService = new RecommendationServiceImpl(userRepository, huggingFaceClient, qdrantClient, postRepository, likeRepository, postMapper, historyService);
+        recommendationService = new RecommendationServiceImpl(userRepository, huggingFaceClient, qdrantClient, postRepository, likeRepository, saveRepository, postMapper, historyService);
         SecurityContextHolder.setContext(securityContext);
     }
 

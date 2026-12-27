@@ -21,17 +21,17 @@ public class SseServiceImpl implements SseService {
         // Emitter timeout set to 30 minutes (1800000 ms)
         SseEmitter emitter = new SseEmitter(1800000L);
 
-        // Clean up when connection ends
-        emitter.onCompletion(() -> emitters.remove(userId));
-        emitter.onTimeout(() -> emitters.remove(userId));
-        emitter.onError((e) -> emitters.remove(userId));
+        // Clean up only if this emitter is still the active one for userId
+        emitter.onCompletion(() -> emitters.remove(userId, emitter));
+        emitter.onTimeout(() -> emitters.remove(userId, emitter));
+        emitter.onError((e) -> emitters.remove(userId, emitter));
         emitters.put(userId, emitter);
 
         // Send initial connection handshake (required by browsers)
         try {
             emitter.send(SseEmitter.event().name("connection").data("connected"));
         } catch (IOException e) {
-            emitters.remove(userId);
+            emitters.remove(userId, emitter);
         }
         return emitter;
     }

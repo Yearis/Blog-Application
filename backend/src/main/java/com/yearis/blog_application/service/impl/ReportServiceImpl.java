@@ -56,7 +56,7 @@ public class ReportServiceImpl implements ReportService {
     public String reportUser(Long userId, CreateReportRequest request) {
         User reporter = currentUser();
 
-        if (reporter.getId().equals(userId)) {
+        if (Objects.equals(reporter.getId(), userId)) {
             throw new BadRequestException("You cannot report your own account");
         }
 
@@ -217,17 +217,20 @@ public class ReportServiceImpl implements ReportService {
     }
 
     private void notifyAdmins(User reporter, Report report) {
+        java.util.Set<Long> notifiedIds = new java.util.HashSet<>();
 
-        List<User> admins = userRepository.findByRoleName("ROLE_ADMIN");
+        List<User> admins = new java.util.ArrayList<>(userRepository.findByRoleName("ROLE_ADMIN"));
+        admins.addAll(userRepository.findByRoleName("ROLE_SUPER_ADMIN"));
 
         for (User admin : admins) {
-            
-            notificationService.createNotification(
-                    reporter.getId(),
-                    admin.getId(),
-                    report.getId(),
-                    NotificationType.REPORT
-            );
+            if (notifiedIds.add(admin.getId())) {
+                notificationService.createNotification(
+                        reporter.getId(),
+                        admin.getId(),
+                        report.getId(),
+                        NotificationType.REPORT
+                );
+            }
         }
     }
 }

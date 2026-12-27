@@ -8,7 +8,7 @@ import com.yearis.blog_application.entity.Save;
 import com.yearis.blog_application.enums.NotificationType;
 import com.yearis.blog_application.exception.BadRequestException;
 import com.yearis.blog_application.exception.ResourceNotFoundException;
-import com.yearis.blog_application.exception.UnAuthenticatedException;
+import com.yearis.blog_application.exception.UnauthorizedAccessException;
 import com.yearis.blog_application.mappers.CommentMapper;
 import com.yearis.blog_application.payload.request.CommentRequest;
 import com.yearis.blog_application.payload.response.CommentResponse;
@@ -240,7 +240,7 @@ public class CommentServiceImpl implements CommentService {
 
         if (!currentUser.equals(owner)) {
 
-            throw new UnAuthenticatedException("Unauthorized Access!");
+            throw new UnauthorizedAccessException("Unauthorized Access!");
         }
 
         // if everything is fine we allow the update
@@ -281,7 +281,7 @@ public class CommentServiceImpl implements CommentService {
 
         if (!isCommentOwner && !isPostOwner && !isAdmin) {
 
-            throw new UnAuthenticatedException("Unauthorized Access!");
+            throw new UnauthorizedAccessException("Unauthorized Access!");
         }
 
         // as an admin should be allowed to delete inappropriate comments
@@ -324,7 +324,7 @@ public class CommentServiceImpl implements CommentService {
             // as comments are not public but private
             if (!currentUser.getId().equals(userId)) {
                 
-            throw new UnAuthenticatedException("Unauthorized access");
+            throw new UnauthorizedAccessException("Unauthorized access");
             }
         */
        
@@ -373,7 +373,7 @@ public class CommentServiceImpl implements CommentService {
         // here we check if our current user's id is same as what's being passed in the methods
         if (!currentUser.getId().equals(userId)) {
 
-            throw new UnAuthenticatedException("Unauthorized access");
+            throw new UnauthorizedAccessException("Unauthorized access");
         }
 
         // sorting and breaking the comments into pages
@@ -394,7 +394,7 @@ public class CommentServiceImpl implements CommentService {
         User currentUser = currentUser();
 
         if (!currentUser.getId().equals(userId)) {
-            throw new UnAuthenticatedException("Unauthorized access");
+            throw new UnauthorizedAccessException("Unauthorized access");
         }
 
         Sort sort = Sort.by("createdAt").descending();

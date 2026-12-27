@@ -71,14 +71,14 @@ public class FollowServiceImpl implements FollowService {
             follow.setFollower(currentUser);
             follow.setFollowing(followedUser);
 
+            followRepository.save(follow);
+
             notificationService.createNotification(
                     currentUser.getId(),    // sender
                     followedUser.getId(),   // recipient
                     currentUser.getId(),    // targetId (using follower's ID)
                     NotificationType.FOLLOW
             );
-
-            followRepository.save(follow);
         } else {
             // if the user is already following then unfollow
 

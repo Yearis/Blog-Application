@@ -1,13 +1,16 @@
 package com.yearis.blog_application.service.impl;
 
 import com.yearis.blog_application.entity.History;
+import com.yearis.blog_application.entity.Like;
 import com.yearis.blog_application.entity.Post;
 import com.yearis.blog_application.entity.User;
 import com.yearis.blog_application.exception.ResourceNotFoundException;
 import com.yearis.blog_application.mappers.PostMapper;
 import com.yearis.blog_application.payload.response.PostResponse;
 import com.yearis.blog_application.repository.HistoryRepository;
+import com.yearis.blog_application.repository.LikeRepository;
 import com.yearis.blog_application.repository.PostRepository;
+import com.yearis.blog_application.repository.SaveRepository;
 import com.yearis.blog_application.repository.UserRepository;
 import com.yearis.blog_application.service.HistoryService;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +35,8 @@ public class HistoryServiceImpl implements HistoryService {
     private final UserRepository userRepository;
     private final PostRepository postRepository;
     private final HistoryRepository historyRepository;
+    private final LikeRepository likeRepository;
+    private final SaveRepository saveRepository;
     private final PostMapper postMapper;
 
     private User currentUser() {
@@ -84,7 +89,16 @@ public class HistoryServiceImpl implements HistoryService {
         Page<Post> posts = historyRepository.getHistoryByUser_Id(currentUser.getId(), pageable);
 
         return posts.stream()
-                .map(postMapper::mapToResponse)
+                .map(post -> {
+                    PostResponse response = postMapper.mapToResponse(post);
+                    int userVote = likeRepository.findByUserAndPost(currentUser, post)
+                            .map(Like::getVoteValue)
+                            .orElse(0);
+                    response.setUserVote(userVote);
+                    response.setLiked(userVote == 1);
+                    response.setSaved(saveRepository.findByUserAndPost(currentUser, post).isPresent());
+                    return response;
+                })
                 .toList();
     }
 
