@@ -81,7 +81,7 @@ export default function PostForm({
         try {
             if (isEditing) {
                 await apiFetch(`/api/posts/${postId}`, {
-                    method: "PUT",
+                    method: "PATCH",
                     body: { content: content.trim() },
                 });
 

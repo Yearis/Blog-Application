@@ -72,10 +72,12 @@ export default function VerifyEmailPage() {
             sessionStorage.setItem(STORAGE_RESEND_AT_KEY, String(storedResend));
         }
 
-        setEmail(storedEmail);
-        setOtpExpiresAt(storedExpiry);
-        setResendAt(storedResend);
-        setNow(current);
+        queueMicrotask(() => {
+            setEmail(storedEmail);
+            setOtpExpiresAt(storedExpiry);
+            setResendAt(storedResend);
+            setNow(current);
+        });
     }, [router]);
 
     // Single interval updating `now` while either timer is active

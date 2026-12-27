@@ -10,7 +10,7 @@ export function useInfiniteApiData(
     const isEnabled = Boolean(enabled && basePath);
 
     const query = useInfiniteQuery({
-        queryKey: ["api", basePath],
+        queryKey: ["api", basePath, pageSize],
         enabled: isEnabled,
         initialPageParam: 0,
         queryFn: ({ pageParam }) => {

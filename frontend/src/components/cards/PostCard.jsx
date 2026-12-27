@@ -37,6 +37,7 @@ export default function PostCard({
     const [deleting, setDeleting] = useState(false);
     const [restoring, setRestoring] = useState(false);
     const [voting, setVoting] = useState(false);
+    const [saving, setSaving] = useState(false);
     const [copied, setCopied] = useState(false);
 
     const isOwner = currentUser?.id != null && currentUser.id === post.authorId;
@@ -123,8 +124,10 @@ export default function PostCard({
             router.push("/login");
             return;
         }
+        if (saving) return;
 
         const nextSaved = !isSaved;
+        setSaving(true);
         setOptimisticSaved(nextSaved);
 
         try {
@@ -132,50 +135,67 @@ export default function PostCard({
                 method: "POST",
             });
 
-            await queryClient.invalidateQueries({
-                queryKey: ["api", `/api/posts/${post.id}`],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["api", `/api/users/${currentUser.id}/saved-posts`],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["api", "/api/feed/global"],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["api", "/api/feed/recommendations"],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["api", "/api/feed/personal"],
-            });
+            await Promise.all([
+                queryClient.invalidateQueries({
+                    queryKey: ["api", `/api/posts/${post.id}`],
+                }),
+                queryClient.invalidateQueries({
+                    queryKey: [
+                        "api",
+                        `/api/users/${currentUser.id}/saved-posts`,
+                    ],
+                }),
+                queryClient.invalidateQueries({
+                    queryKey: ["api", "/api/feed/global"],
+                }),
+                queryClient.invalidateQueries({
+                    queryKey: ["api", "/api/feed/recommendations"],
+                }),
+                queryClient.invalidateQueries({
+                    queryKey: ["api", "/api/feed/personal"],
+                }),
+            ]);
         } finally {
             setOptimisticSaved(null);
+            setSaving(false);
         }
     }
 
     function invalidatePostLists() {
-        queryClient.invalidateQueries({
-            queryKey: ["api", `/api/posts/${post.id}`],
-        });
-        queryClient.invalidateQueries({
-            queryKey: ["api", "/api/feed/global"],
-        });
-        queryClient.invalidateQueries({
-            queryKey: ["api", "/api/feed/recommendations"],
-        });
-        queryClient.invalidateQueries({
-            queryKey: ["api", "/api/feed/personal"],
-        });
-        queryClient.invalidateQueries({
-            queryKey: ["api", `/api/users/${post.authorId}/posts`],
-        });
+        const tasks = [
+            queryClient.invalidateQueries({
+                queryKey: ["api", `/api/posts/${post.id}`],
+            }),
+            queryClient.invalidateQueries({
+                queryKey: ["api", "/api/feed/global"],
+            }),
+            queryClient.invalidateQueries({
+                queryKey: ["api", "/api/feed/recommendations"],
+            }),
+            queryClient.invalidateQueries({
+                queryKey: ["api", "/api/feed/personal"],
+            }),
+            queryClient.invalidateQueries({
+                queryKey: ["api", `/api/users/${post.authorId}/posts`],
+            }),
+        ];
         if (currentUser?.id) {
-            queryClient.invalidateQueries({
-                queryKey: ["api", `/api/users/${currentUser.id}/liked-posts`],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["api", `/api/users/${currentUser.id}/saved-posts`],
-            });
+            tasks.push(
+                queryClient.invalidateQueries({
+                    queryKey: [
+                        "api",
+                        `/api/users/${currentUser.id}/liked-posts`,
+                    ],
+                }),
+                queryClient.invalidateQueries({
+                    queryKey: [
+                        "api",
+                        `/api/users/${currentUser.id}/saved-posts`,
+                    ],
+                }),
+            );
         }
+        return Promise.all(tasks);
     }
 
     // Owner delete: DELETE /api/posts/{id}
@@ -188,7 +208,7 @@ export default function PostCard({
                 method: "DELETE",
             });
 
-            invalidatePostLists();
+            await invalidatePostLists();
 
             if (isFullView) {
                 router.replace("/");
@@ -208,7 +228,7 @@ export default function PostCard({
                 method: "DELETE",
             });
 
-            invalidatePostLists();
+            await invalidatePostLists();
 
             if (isFullView) {
                 router.replace("/");

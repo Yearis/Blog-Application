@@ -40,8 +40,13 @@ export default function CommentSection({ postId }) {
             body: { body, parentId: null },
         });
 
+        const prefix = `/api/posts/${postId}/comments`;
         await queryClient.invalidateQueries({
-            queryKey: ["api", commentsPath],
+            predicate: (query) =>
+                Array.isArray(query.queryKey) &&
+                query.queryKey[0] === "api" &&
+                typeof query.queryKey[1] === "string" &&
+                query.queryKey[1].startsWith(prefix),
         });
     }
 

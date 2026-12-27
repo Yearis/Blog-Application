@@ -83,15 +83,20 @@ export default function SettingsPage() {
     // Restore pending email change OTP flow on refresh
     useEffect(() => {
         const storedEmail = sessionStorage.getItem(EMAIL_STORAGE_KEY);
-        if (storedEmail) {
+        if (!storedEmail) return;
+        const storedExpiry = Number(
+            sessionStorage.getItem(EMAIL_EXPIRY_KEY) || 0,
+        );
+        const storedResend = Number(
+            sessionStorage.getItem(EMAIL_RESEND_KEY) || 0,
+        );
+        queueMicrotask(() => {
             setNewEmail(storedEmail);
-            setOtpExpiresAt(
-                Number(sessionStorage.getItem(EMAIL_EXPIRY_KEY) || 0),
-            );
-            setResendAt(Number(sessionStorage.getItem(EMAIL_RESEND_KEY) || 0));
+            setOtpExpiresAt(storedExpiry);
+            setResendAt(storedResend);
             setNow(Date.now());
             setEmailStep("verify");
-        }
+        });
     }, []);
 
     // Single interval for OTP + resend timers

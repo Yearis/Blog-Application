@@ -7,11 +7,13 @@ import {
     useEffect,
     useState,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "../lib/api";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+    const queryClient = useQueryClient();
     const [currentUser, setCurrentUser] = useState(null);
     const [loading, setLoading] = useState(true);
 
@@ -52,8 +54,9 @@ export function AuthProvider({ children }) {
             await apiFetch("/api/auth/logout", { method: "POST" });
         } finally {
             setCurrentUser(null);
+            queryClient.clear();
         }
-    }, []);
+    }, [queryClient]);
 
     return (
         <AuthContext.Provider

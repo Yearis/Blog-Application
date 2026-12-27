@@ -57,6 +57,8 @@ export default function ProfileView({
     const [copied, setCopied] = useState(false);
     // Holds temporary optimistic state only while follow/mute requests are in flight
     const [optimisticState, setOptimisticState] = useState(null);
+    const [followLoading, setFollowLoading] = useState(false);
+    const [muteLoading, setMuteLoading] = useState(false);
     const [adminActionLoading, setAdminActionLoading] = useState(false);
 
     const isAdmin = isAdminUser(currentUser);
@@ -101,6 +103,7 @@ export default function ProfileView({
             router.push("/login");
             return;
         }
+        if (followLoading) return;
 
         const nextFollowing = !isFollowing;
         const nextMuted = nextFollowing ? isMuted : false;
@@ -109,6 +112,7 @@ export default function ProfileView({
             displayedFollowers + (nextFollowing ? 1 : -1),
         );
 
+        setFollowLoading(true);
         setOptimisticState({
             isFollowing: nextFollowing,
             isMuted: nextMuted,
@@ -120,20 +124,23 @@ export default function ProfileView({
                 method: "POST",
             });
 
-            await queryClient.invalidateQueries({
-                queryKey: ["api", `/api/users/${profile.id}`],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["api", "/api/feed/personal"],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["api", `/api/users/${profile.id}/followers`],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["api", `/api/users/${currentUser.id}/following`],
-            });
+            await Promise.all([
+                queryClient.invalidateQueries({
+                    queryKey: ["api", `/api/users/${profile.id}`],
+                }),
+                queryClient.invalidateQueries({
+                    queryKey: ["api", "/api/feed/personal"],
+                }),
+                queryClient.invalidateQueries({
+                    queryKey: ["api", `/api/users/${profile.id}/followers`],
+                }),
+                queryClient.invalidateQueries({
+                    queryKey: ["api", `/api/users/${currentUser.id}/following`],
+                }),
+            ]);
         } finally {
             setOptimisticState(null);
+            setFollowLoading(false);
         }
     }
 
@@ -142,8 +149,10 @@ export default function ProfileView({
             router.push("/login");
             return;
         }
+        if (muteLoading) return;
 
         const nextMuted = !isMuted;
+        setMuteLoading(true);
         setOptimisticState({
             isFollowing,
             isMuted: nextMuted,
@@ -155,14 +164,17 @@ export default function ProfileView({
                 method: "PATCH",
             });
 
-            await queryClient.invalidateQueries({
-                queryKey: ["api", `/api/users/${profile.id}`],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["api", "/api/feed/personal"],
-            });
+            await Promise.all([
+                queryClient.invalidateQueries({
+                    queryKey: ["api", `/api/users/${profile.id}`],
+                }),
+                queryClient.invalidateQueries({
+                    queryKey: ["api", "/api/feed/personal"],
+                }),
+            ]);
         } finally {
             setOptimisticState(null);
+            setMuteLoading(false);
         }
     }
 
@@ -222,7 +234,7 @@ export default function ProfileView({
 
     async function handleShare() {
         try {
-            const url = `${window.location.origin}/profile`;
+            const url = `${window.location.origin}/profile/${profile.id}`;
             await navigator.clipboard.writeText(url);
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);

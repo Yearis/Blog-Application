@@ -61,21 +61,23 @@ export default function ForgotPasswordPage() {
     // Restore reset email + accurate expiry timestamps on refresh
     useEffect(() => {
         const storedEmail = sessionStorage.getItem(STORAGE_EMAIL_KEY);
-        if (storedEmail) {
-            const storedExpiry = Number(
-                sessionStorage.getItem(STORAGE_OTP_EXPIRY_KEY) || 0,
-            );
-            const storedResend = Number(
-                sessionStorage.getItem(STORAGE_RESEND_AT_KEY) || 0,
-            );
+        const storedExpiry = Number(
+            sessionStorage.getItem(STORAGE_OTP_EXPIRY_KEY) || 0,
+        );
+        const storedResend = Number(
+            sessionStorage.getItem(STORAGE_RESEND_AT_KEY) || 0,
+        );
 
-            setEmail(storedEmail);
-            setOtpExpiresAt(storedExpiry);
-            setResendAt(storedResend);
-            setNow(Date.now());
-            setStep("reset");
-        }
-        setHydrated(true);
+        queueMicrotask(() => {
+            if (storedEmail) {
+                setEmail(storedEmail);
+                setOtpExpiresAt(storedExpiry);
+                setResendAt(storedResend);
+                setNow(Date.now());
+                setStep("reset");
+            }
+            setHydrated(true);
+        });
     }, []);
 
     // Single interval that updates `now` while either timer is active

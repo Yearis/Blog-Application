@@ -38,6 +38,7 @@ export default function CommentCard({ comment, currentUser = null }) {
     const [deleting, setDeleting] = useState(false);
     const [restoring, setRestoring] = useState(false);
     const [voting, setVoting] = useState(false);
+    const [saving, setSaving] = useState(false);
     const [highlighted, setHighlighted] = useState(false);
     const cardRef = useRef(null);
 
@@ -167,8 +168,10 @@ export default function CommentCard({ comment, currentUser = null }) {
             router.push("/login");
             return;
         }
+        if (saving) return;
 
         const nextSaved = !isSaved;
+        setSaving(true);
         setOptimisticSaved(nextSaved);
 
         try {
@@ -177,15 +180,18 @@ export default function CommentCard({ comment, currentUser = null }) {
                 { method: "POST" },
             );
 
-            await invalidateCommentLists();
-            queryClient.invalidateQueries({
-                queryKey: [
-                    "api",
-                    `/api/users/${currentUser.id}/saved-comments`,
-                ],
-            });
+            await Promise.all([
+                invalidateCommentLists(),
+                queryClient.invalidateQueries({
+                    queryKey: [
+                        "api",
+                        `/api/users/${currentUser.id}/saved-comments`,
+                    ],
+                }),
+            ]);
         } finally {
             setOptimisticSaved(null);
+            setSaving(false);
         }
     }
 

@@ -35,9 +35,11 @@ export default function EditProfilePage() {
                 username: parsed.username ?? "",
                 about: parsed.about ?? "",
             };
-            setInitialProfile(next);
-            setUsername(next.username);
-            setAbout(next.about);
+            queueMicrotask(() => {
+                setInitialProfile(next);
+                setUsername(next.username);
+                setAbout(next.about);
+            });
         } catch {
             // Ignore malformed sessionStorage value
         }
