@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
     Pencil,
-    Share2,
+    Forward,
     Check,
     UserRound,
     History,
@@ -24,6 +24,7 @@ import {
     RotateCcw,
     EyeOff,
     Loader2,
+    Settings,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ReportButton from "@/src/components/buttons/ReportButton";
@@ -258,72 +259,48 @@ export default function ProfileView({
     return (
         <section className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
             {/* Profile Header Card */}
-            <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
-                <div className="flex items-start justify-between gap-4">
-                    {/* Avatar + Name + Stats */}
-                    <div className="flex items-start gap-4">
-                        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-2xl font-semibold text-foreground">
+            <div className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
+                <div className="flex flex-col gap-3">
+                    {/* Top row: Avatar on left; Name + action icons + stacked stats on right */}
+                    <div className="flex items-center gap-4">
+                        <div className="flex h-18 w-18 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-2xl font-semibold text-foreground sm:h-20 sm:w-20">
                             {profile.username?.[0]?.toUpperCase() || (
-                                <UserRound className="h-7 w-7" />
+                                <UserRound className="h-8 w-8" />
                             )}
                         </div>
 
-                        <div className="flex flex-col gap-2">
-                            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-                                {profile.username}
-                            </h1>
+                        <div className="flex min-w-0 flex-1 flex-col gap-2">
+                            <div className="flex items-center justify-between gap-2">
+                                <h1 className="truncate text-lg font-semibold tracking-tight text-foreground sm:text-2xl">
+                                    {profile.username}
+                                </h1>
 
-                            {/* 3 stat sections: Posts, Followers, Following */}
-                            <div className="flex flex-wrap items-center gap-4 text-sm">
-                                <div>
-                                    <span className="font-semibold text-foreground">
-                                        {posts.length}
-                                    </span>{" "}
-                                    <span className="text-muted-foreground">
-                                        Posts
-                                    </span>
-                                </div>
-
-                                <Link
-                                    href={`/profile/connections?userId=${profile.id}&tab=followers`}
-                                    className="transition-colors hover:underline"
-                                >
-                                    <span className="font-semibold text-foreground">
-                                        {displayedFollowers}
-                                    </span>{" "}
-                                    <span className="text-muted-foreground">
-                                        Followers
-                                    </span>
-                                </Link>
-
-                                <Link
-                                    href={`/profile/connections?userId=${profile.id}&tab=following`}
-                                    className="transition-colors hover:underline"
-                                >
-                                    <span className="font-semibold text-foreground">
-                                        {profile.followingCount}
-                                    </span>{" "}
-                                    <span className="text-muted-foreground">
-                                        Following
-                                    </span>
-                                </Link>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Far right actions: owner (Pencil + Share) or visitor (Follow/Following + Mute + Share) */}
-                    <div className="flex shrink-0 items-center gap-1.5">
+                                {/* Top-right actions */}
+                                <div className="flex shrink-0 items-center gap-1.5">
                         {isOwner ? (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="icon"
-                                onClick={handleEditProfile}
-                                aria-label="Edit profile"
-                                className="rounded-full"
-                            >
-                                <Pencil className="h-4 w-4" />
-                            </Button>
+                            <>
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    nativeButton={false}
+                                    aria-label="Settings"
+                                    className="rounded-full md:hidden"
+                                    render={<Link href="/settings" />}
+                                >
+                                    <Settings className="h-4 w-4" />
+                                </Button>
+
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    onClick={handleEditProfile}
+                                    aria-label="Edit profile"
+                                    className="rounded-full"
+                                >
+                                    <Pencil className="h-4 w-4" />
+                                </Button>
+                            </>
                         ) : (
                             <>
                                 <Button
@@ -445,22 +422,57 @@ export default function ProfileView({
                         <Button
                             type="button"
                             variant="outline"
-                            size="sm"
+                            size="icon"
                             onClick={handleShare}
-                            className="rounded-full px-3"
+                            aria-label={copied ? "Link copied" : "Share profile"}
+                            title={copied ? "Copied!" : "Share profile"}
+                            className="rounded-full"
                         >
                             {copied ? (
-                                <>
-                                    <Check className="h-4 w-4" />
-                                    <span>Copied</span>
-                                </>
+                                <Check className="h-4 w-4 text-emerald-600" />
                             ) : (
-                                <>
-                                    <Share2 className="h-4 w-4" />
-                                    <span>Share</span>
-                                </>
+                                <Forward className="h-4 w-4" />
                             )}
                         </Button>
+                            </div>
+                            </div>
+
+                            {/* Instagram-style 3-column stacked stats */}
+                            <div className="grid grid-cols-3 gap-2 text-left sm:flex sm:items-center sm:gap-8">
+                                <div>
+                                    <p className="text-sm font-semibold leading-tight text-foreground sm:text-base">
+                                        {posts.length}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        posts
+                                    </p>
+                                </div>
+
+                                <Link
+                                    href={`/profile/connections?userId=${profile.id}&tab=followers`}
+                                    className="transition-opacity hover:opacity-80"
+                                >
+                                    <p className="text-sm font-semibold leading-tight text-foreground sm:text-base">
+                                        {displayedFollowers}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        followers
+                                    </p>
+                                </Link>
+
+                                <Link
+                                    href={`/profile/connections?userId=${profile.id}&tab=following`}
+                                    className="transition-opacity hover:opacity-80"
+                                >
+                                    <p className="text-sm font-semibold leading-tight text-foreground sm:text-base">
+                                        {profile.followingCount}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        following
+                                    </p>
+                                </Link>
+                            </div>
+                        </div>
                     </div>
                 </div>
 

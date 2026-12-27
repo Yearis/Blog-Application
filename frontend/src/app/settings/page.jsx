@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, LogOut, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import OtpInput from "@/src/components/forms/OtpInput";
 import ConfirmDialog from "@/src/components/dialogs/ConfirmDialog";
@@ -79,6 +79,27 @@ export default function SettingsPage() {
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleteError, setDeleteError] = useState("");
     const [deleting, setDeleting] = useState(false);
+
+    // --- Mobile Theme State ---
+    const [isDark, setIsDark] = useState(false);
+
+    useEffect(() => {
+        queueMicrotask(() => {
+            setIsDark(document.documentElement.classList.contains("dark"));
+        });
+    }, []);
+
+    function handleToggleTheme() {
+        const nextDark = !document.documentElement.classList.contains("dark");
+        document.documentElement.classList.toggle("dark", nextDark);
+        localStorage.setItem("theme", nextDark ? "dark" : "light");
+        setIsDark(nextDark);
+    }
+
+    async function handleLogout() {
+        await logout();
+        router.push("/login");
+    }
 
     // Restore pending email change OTP flow on refresh
     useEffect(() => {
@@ -710,6 +731,56 @@ export default function SettingsPage() {
                     onConfirm={handleDeleteAccount}
                     onCancel={() => setConfirmDelete(false)}
                 />
+            </div>
+
+            {/* Mobile-only Theme & Logout */}
+            <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-6 shadow-sm md:hidden">
+                <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-2.5">
+                        {isDark ? (
+                            <Moon className="h-4 w-4 text-muted-foreground" />
+                        ) : (
+                            <Sun className="h-4 w-4 text-muted-foreground" />
+                        )}
+                        <div className="flex flex-col leading-tight">
+                            <span className="text-sm font-medium text-foreground">
+                                Theme
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                                {isDark ? "Dark" : "Light"}
+                            </span>
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        role="switch"
+                        aria-checked={isDark}
+                        aria-label="Toggle dark mode"
+                        onClick={handleToggleTheme}
+                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                            isDark ? "bg-primary" : "bg-input"
+                        }`}
+                    >
+                        <span
+                            className={`pointer-events-none block h-4 w-4 rounded-full bg-background shadow-sm transition-transform ${
+                                isDark ? "translate-x-4" : "translate-x-0.5"
+                            }`}
+                        />
+                    </button>
+                </div>
+
+                <div className="border-t border-border pt-4">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleLogout}
+                        className="w-full rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    >
+                        <LogOut className="h-4 w-4" />
+                        <span>Log out</span>
+                    </Button>
+                </div>
             </div>
         </section>
     );
