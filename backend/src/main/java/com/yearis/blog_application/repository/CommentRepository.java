@@ -22,6 +22,9 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
 
     Page<Comment> findByAuthorId(Long userId, Pageable pageable);
 
+    @Query("SELECT c FROM Comment c WHERE c.isDeleted = true AND c.body <> '[deleted by user]'")
+    Page<Comment> findAdminDeletedComments(Pageable pageable);
+
     @Modifying
     @Query(value = "UPDATE comments SET is_deleted = false WHERE id = :id", nativeQuery = true)
     void restoreCommentById(@Param("id") Long id);

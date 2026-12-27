@@ -19,6 +19,8 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
 
     long countByReportedCommentId(Long commentId);
 
+    long countByResolvedFalse();
+
     // Grouped unresolved summaries (sorted by latest report first)
     @Query("""
         SELECT new com.yearis.blog_application.payload.response.ReportSummaryResponse(

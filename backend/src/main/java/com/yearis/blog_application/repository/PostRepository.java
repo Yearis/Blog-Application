@@ -63,6 +63,11 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
     Page<Post> findByAuthorId(Long userId, Pageable pageable);
 
+    long countByIsDeletedFalse();
+
+    @Query("SELECT p FROM Post p WHERE p.isDeleted = true AND p.content <> '[deleted by user]'")
+    Page<Post> findAdminDeletedPosts(Pageable pageable);
+
     @Modifying
     @Query(value = "UPDATE posts SET is_deleted = false WHERE id = :id", nativeQuery = true)
     void restorePostById(@Param("id") Long id);

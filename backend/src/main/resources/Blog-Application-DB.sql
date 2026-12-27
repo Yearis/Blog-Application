@@ -213,3 +213,39 @@ CREATE TABLE IF NOT EXISTS reports (
     FOREIGN KEY (reported_comment_id)
     REFERENCES comments(id)
 ) AUTO_INCREMENT = 10001;
+
+-- Our Moderation Logs Table
+CREATE TABLE IF NOT EXISTS moderation_logs (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    action_type VARCHAR(30) NOT NULL,
+    criteria VARCHAR(30) NOT NULL,
+    description VARCHAR(500),
+    admin_id BIGINT NOT NULL,
+    target_user_id BIGINT,
+    target_post_id BIGINT,
+    target_comment_id BIGINT,
+    created_date DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+
+    FOREIGN KEY (admin_id)
+    REFERENCES users(id)
+) AUTO_INCREMENT = 10001;
+
+-- Our Appeals Table
+CREATE TABLE IF NOT EXISTS appeals (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    target_type VARCHAR(20) NOT NULL,
+    target_id BIGINT NOT NULL,
+    reason VARCHAR(500) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    admin_response VARCHAR(500),
+    reviewed_by_id BIGINT,
+    created_date DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    reviewed_date DATETIME(6),
+
+    FOREIGN KEY (user_id)
+    REFERENCES users(id),
+
+    FOREIGN KEY (reviewed_by_id)
+    REFERENCES users(id)
+) AUTO_INCREMENT = 10001;

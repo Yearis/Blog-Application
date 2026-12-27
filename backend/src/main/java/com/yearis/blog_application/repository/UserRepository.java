@@ -33,4 +33,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("SELECT u FROM User u JOIN u.roles r WHERE r.name = :roleName")
     List<User> findByRoleName(@Param("roleName") String roleName);
 
+    long countByIsBannedTrue();
+
+    List<User> findByIsBannedTrue();
+
+    List<User> findByIsDeletedTrue();
 }
