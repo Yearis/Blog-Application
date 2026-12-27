@@ -188,3 +188,28 @@ CREATE TABLE IF NOT EXISTS history(
     CONSTRAINT user_visited_post
     UNIQUE (user_id, post_id)
 ) AUTO_INCREMENT = 10001;
+
+-- Our Reports Table
+CREATE TABLE IF NOT EXISTS reports (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    criteria VARCHAR(30) NOT NULL,
+    description VARCHAR(500),
+    resolved BIT(1) NOT NULL DEFAULT 0,
+    created_date DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    reporter_id BIGINT NOT NULL,
+    reported_user_id BIGINT,
+    reported_post_id BIGINT,
+    reported_comment_id BIGINT,
+
+    FOREIGN KEY (reporter_id)
+    REFERENCES users(id),
+
+    FOREIGN KEY (reported_user_id)
+    REFERENCES users(id),
+
+    FOREIGN KEY (reported_post_id)
+    REFERENCES posts(id),
+
+    FOREIGN KEY (reported_comment_id)
+    REFERENCES comments(id)
+) AUTO_INCREMENT = 10001;

@@ -26,6 +26,13 @@ public class Report {
     @Column(name = "criteria", nullable = false)
     private ReportCriteria criteria;
 
+    @Column(name = "description", length = 500)
+    private String description; // optional comment/details from reporter
+
+    @Builder.Default
+    @Column(name = "resolved", nullable = false)
+    private boolean resolved = false;
+
     @CreationTimestamp
     @Column(name = "created_date", nullable = false, updatable = false)
     private LocalDateTime createdDate;

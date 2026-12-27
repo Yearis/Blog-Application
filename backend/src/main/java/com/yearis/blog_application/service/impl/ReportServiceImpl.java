@@ -5,6 +5,8 @@ import com.yearis.blog_application.enums.NotificationType;
 import com.yearis.blog_application.exception.BadRequestException;
 import com.yearis.blog_application.exception.ResourceNotFoundException;
 import com.yearis.blog_application.payload.request.CreateReportRequest;
+import com.yearis.blog_application.payload.response.ReportResponse;
+import com.yearis.blog_application.payload.response.ReportSummaryResponse;
 import com.yearis.blog_application.repository.*;
 import com.yearis.blog_application.service.NotificationService;
 import com.yearis.blog_application.service.ReportService;
@@ -34,10 +36,30 @@ public class ReportServiceImpl implements ReportService {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
 
+    private ReportResponse mapToResponse(Report report) {
+        return new ReportResponse(
+                report.getId(),
+                report.getCriteria(),
+                report.getDescription(),
+                report.isResolved(),
+                report.getCreatedDate(),
+                report.getReporter().getId(),
+                report.getReporter().getUsername(),
+                report.getReportedUser() != null ? report.getReportedUser().getId() : null,
+                report.getReportedPost() != null ? report.getReportedPost().getId() : null,
+                report.getReportedComment() != null ? report.getReportedComment().getId() : null
+        );
+    }
+
     @Override
     @Transactional
     public String reportUser(Long userId, CreateReportRequest request) {
         User reporter = currentUser();
+
+        if (reporter.getId().equals(userId)) {
+            throw new BadRequestException("You cannot report your own account");
+        }
+
         User reportedUser = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
 
@@ -45,6 +67,7 @@ public class ReportServiceImpl implements ReportService {
                 .reporter(reporter)
                 .reportedUser(reportedUser)
                 .criteria(request.getCriteria())
+                .description(request.getDescription())
                 .build();
 
         Report savedReport = reportRepository.save(report);
@@ -56,6 +79,7 @@ public class ReportServiceImpl implements ReportService {
     @Transactional
     public String reportPost(Long postId, CreateReportRequest request) {
         User reporter = currentUser();
+
         Post reportedPost = postRepository.findById(postId)
                 .orElseThrow(() -> new ResourceNotFoundException("Post", "id", postId));
 
@@ -63,6 +87,7 @@ public class ReportServiceImpl implements ReportService {
                 .reporter(reporter)
                 .reportedPost(reportedPost)
                 .criteria(request.getCriteria())
+                .description(request.getDescription())
                 .build();
 
         Report savedReport = reportRepository.save(report);
@@ -90,6 +115,7 @@ public class ReportServiceImpl implements ReportService {
                 .reportedPost(post)
                 .reportedComment(reportedComment)
                 .criteria(request.getCriteria())
+                .description(request.getDescription())
                 .build();
 
         Report savedReport = reportRepository.save(report);
@@ -97,15 +123,110 @@ public class ReportServiceImpl implements ReportService {
         return "Comment reported successfully. Administrators have been notified.";
     }
 
+    // --- Admin Dashboard APIs ---
+
+    @Override
+    public List<ReportResponse> getAllUnresolvedReports() {
+
+        return reportRepository.findByResolvedFalseOrderByCreatedDateDesc().stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    @Override
+    public List<ReportSummaryResponse> getUnresolvedUserReportSummaries() {
+
+        return reportRepository.findUnresolvedUserReportSummaries();
+    }
+
+    @Override
+    public List<ReportSummaryResponse> getUnresolvedPostReportSummaries() {
+
+        return reportRepository.findUnresolvedPostReportSummaries();
+    }
+
+    @Override
+    public List<ReportSummaryResponse> getUnresolvedCommentReportSummaries() {
+
+        return reportRepository.findUnresolvedCommentReportSummaries();
+    }
+
+    @Override
+    public List<ReportResponse> getReportsForUser(Long userId) {
+
+        return reportRepository.findByReportedUserIdAndResolvedFalseOrderByCreatedDateDesc(userId).stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    @Override
+    public List<ReportResponse> getReportsForPost(Long postId) {
+
+        return reportRepository.findByReportedPostIdAndReportedCommentIsNullAndResolvedFalseOrderByCreatedDateDesc(postId).stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    @Override
+    public List<ReportResponse> getReportsForComment(Long commentId) {
+
+        return reportRepository.findByReportedCommentIdAndResolvedFalseOrderByCreatedDateDesc(commentId).stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public String resolveReport(Long reportId) {
+
+        Report report = reportRepository.findById(reportId)
+                .orElseThrow(() -> new ResourceNotFoundException("Report", "id", reportId));
+
+        report.setResolved(true);
+
+        reportRepository.save(report);
+
+        return "Report resolved";
+    }
+
+    @Override
+    @Transactional
+    public String resolveAllReportsForUser(Long userId) {
+
+        reportRepository.resolveAllByReportedUserId(userId);
+
+        return "Reports resolved";
+    }
+
+    @Override
+    @Transactional
+    public String resolveAllReportsForPost(Long postId) {
+
+        reportRepository.resolveAllByReportedPostId(postId);
+
+        return "Reports resolved";
+    }
+
+    @Override
+    @Transactional
+    public String resolveAllReportsForComment(Long commentId) {
+
+        reportRepository.resolveAllByReportedCommentId(commentId);
+
+        return "Reports resolved";
+    }
+
     private void notifyAdmins(User reporter, Report report) {
+
         List<User> admins = userRepository.findByRoleName("ROLE_ADMIN");
 
         for (User admin : admins) {
+            
             notificationService.createNotification(
-                reporter.getId(),
-                admin.getId(),
-                report.getId(),
-                NotificationType.REPORT
+                    reporter.getId(),
+                    admin.getId(),
+                    report.getId(),
+                    NotificationType.REPORT
             );
         }
     }
