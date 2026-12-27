@@ -11,6 +11,7 @@ import com.yearis.blog_application.exception.UnauthorizedAccessException;
 import com.yearis.blog_application.mappers.PostMapper;
 import com.yearis.blog_application.payload.request.PostRequest;
 import com.yearis.blog_application.payload.request.PostUpdateRequest;
+import com.yearis.blog_application.payload.response.PostResponse;
 import com.yearis.blog_application.repository.LikeRepository;
 import com.yearis.blog_application.repository.PostRepository;
 import com.yearis.blog_application.repository.SaveRepository;
@@ -98,6 +99,7 @@ class PostServiceImplTest {
 
         when(postMapper.mapToEntity(request)).thenReturn(post);
         when(postRepository.save(post)).thenReturn(post);
+        when(postMapper.mapToResponse(post)).thenReturn(new PostResponse());
 
         postService.createPost(request);
 
@@ -131,6 +133,7 @@ class PostServiceImplTest {
 
         when(postRepository.findById(10L)).thenReturn(Optional.of(post));
         when(postRepository.save(post)).thenReturn(post);
+        when(postMapper.mapToResponse(post)).thenReturn(new PostResponse());
 
         PostUpdateRequest request = new PostUpdateRequest();
         request.setContent("New Content");

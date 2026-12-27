@@ -115,7 +115,13 @@ class NotificationServiceImplTest {
 
     @Test
     void testDeleteNotificationSuccess() {
+        User currentUser = new User();
+        currentUser.setId(2L);
+        currentUser.setUsername("recipient");
+        mockCurrentUser(currentUser);
+
         Notification notification = new Notification();
+        notification.setRecipient(currentUser);
         when(notificationRepository.findById(100L)).thenReturn(Optional.of(notification));
 
         notificationService.deleteNotification(100L);

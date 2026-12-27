@@ -227,8 +227,6 @@ class AuthServiceImplTest {
         request.setNewPassword("oldpass");
         request.setConfirmationNewPassword("oldpass");
 
-        when(otpService.verifyOtp(any(VerificationRequest.class))).thenReturn(true);
-
         User user = new User();
         user.setEmail("new@example.com");
         user.setPassword("hashed_old");

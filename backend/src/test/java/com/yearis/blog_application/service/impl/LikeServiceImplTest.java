@@ -6,6 +6,7 @@ import com.yearis.blog_application.entity.Post;
 import com.yearis.blog_application.entity.User;
 import com.yearis.blog_application.enums.NotificationType;
 import com.yearis.blog_application.exception.BadRequestException;
+import com.yearis.blog_application.payload.response.LikeResponse;
 import com.yearis.blog_application.repository.CommentRepository;
 import com.yearis.blog_application.repository.LikeRepository;
 import com.yearis.blog_application.repository.PostRepository;
@@ -77,15 +78,18 @@ class LikeServiceImplTest {
         when(postRepository.findById(10L)).thenReturn(Optional.of(post));
         when(likeRepository.findByUserAndPost(currentUser, post)).thenReturn(Optional.empty());
 
-        likeService.toggleLikePost(10L);
+        LikeResponse response = likeService.toggleLikePost(10L);
 
         assertEquals(1, post.getLikes());
+        assertEquals(1, response.getUserVote());
+        assertTrue(response.isLiked());
+        assertEquals(1, response.getLikes());
         verify(likeRepository, times(1)).save(any(Like.class));
         verify(postRepository, times(1)).save(post);
     }
 
     @Test
-    void testToggleLikePostUnlikeSuccess() {
+    void testToggleLikePostUndoUpvoteSuccess() {
         User currentUser = new User();
         currentUser.setId(1L);
         currentUser.setUsername("liker");
@@ -99,15 +103,161 @@ class LikeServiceImplTest {
         Like existingLike = new Like();
         existingLike.setUser(currentUser);
         existingLike.setPost(post);
+        existingLike.setVoteValue(1);
 
         when(postRepository.findById(10L)).thenReturn(Optional.of(post));
         when(likeRepository.findByUserAndPost(currentUser, post)).thenReturn(Optional.of(existingLike));
 
-        likeService.toggleLikePost(10L);
+        LikeResponse response = likeService.toggleLikePost(10L);
 
         assertEquals(0, post.getLikes());
+        assertEquals(0, response.getUserVote());
+        assertFalse(response.isLiked());
+        assertEquals(0, response.getLikes());
         verify(likeRepository, times(1)).delete(existingLike);
         verify(postRepository, times(1)).save(post);
+    }
+
+    @Test
+    void testToggleUnlikePostNewDownvoteSuccess() {
+        User currentUser = new User();
+        currentUser.setId(1L);
+        currentUser.setUsername("liker");
+        mockCurrentUser(currentUser);
+
+        Post post = new Post();
+        post.setId(10L);
+        post.setLikes(1);
+        post.setDeleted(false);
+
+        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        when(likeRepository.findByUserAndPost(currentUser, post)).thenReturn(Optional.empty());
+
+        LikeResponse response = likeService.toggleUnlikePost(10L);
+
+        assertEquals(0, post.getLikes());
+        assertEquals(-1, response.getUserVote());
+        assertFalse(response.isLiked());
+        assertEquals(0, response.getLikes());
+        verify(likeRepository, times(1)).save(any(Like.class));
+        verify(postRepository, times(1)).save(post);
+    }
+
+    @Test
+    void testToggleUnlikePostUndoDownvoteSuccess() {
+        User currentUser = new User();
+        currentUser.setId(1L);
+        currentUser.setUsername("liker");
+        mockCurrentUser(currentUser);
+
+        Post post = new Post();
+        post.setId(10L);
+        post.setLikes(-1);
+        post.setDeleted(false);
+
+        Like existingLike = new Like();
+        existingLike.setUser(currentUser);
+        existingLike.setPost(post);
+        existingLike.setVoteValue(-1);
+
+        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        when(likeRepository.findByUserAndPost(currentUser, post)).thenReturn(Optional.of(existingLike));
+
+        LikeResponse response = likeService.toggleUnlikePost(10L);
+
+        assertEquals(0, post.getLikes());
+        assertEquals(0, response.getUserVote());
+        assertFalse(response.isLiked());
+        assertEquals(0, response.getLikes());
+        verify(likeRepository, times(1)).delete(existingLike);
+    }
+
+    @Test
+    void testSwitchUpvoteToDownvoteShiftsByMinusTwo() {
+        User currentUser = new User();
+        currentUser.setId(1L);
+        currentUser.setUsername("liker");
+        mockCurrentUser(currentUser);
+
+        Post post = new Post();
+        post.setId(10L);
+        post.setLikes(2);
+        post.setDeleted(false);
+
+        Like existingLike = new Like();
+        existingLike.setUser(currentUser);
+        existingLike.setPost(post);
+        existingLike.setVoteValue(1);
+
+        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        when(likeRepository.findByUserAndPost(currentUser, post)).thenReturn(Optional.of(existingLike));
+
+        LikeResponse response = likeService.toggleUnlikePost(10L);
+
+        assertEquals(0, post.getLikes());
+        assertEquals(-1, existingLike.getVoteValue());
+        assertEquals(-1, response.getUserVote());
+        assertFalse(response.isLiked());
+        assertEquals(0, response.getLikes());
+        verify(likeRepository, times(1)).save(existingLike);
+    }
+
+    @Test
+    void testSwitchDownvoteToUpvoteShiftsByPlusTwo() {
+        User currentUser = new User();
+        currentUser.setId(1L);
+        currentUser.setUsername("liker");
+        mockCurrentUser(currentUser);
+
+        Post post = new Post();
+        post.setId(10L);
+        post.setLikes(0);
+        post.setDeleted(false);
+
+        Like existingLike = new Like();
+        existingLike.setUser(currentUser);
+        existingLike.setPost(post);
+        existingLike.setVoteValue(-1);
+
+        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        when(likeRepository.findByUserAndPost(currentUser, post)).thenReturn(Optional.of(existingLike));
+
+        LikeResponse response = likeService.toggleLikePost(10L);
+
+        assertEquals(2, post.getLikes());
+        assertEquals(1, existingLike.getVoteValue());
+        assertEquals(1, response.getUserVote());
+        assertTrue(response.isLiked());
+        assertEquals(2, response.getLikes());
+        verify(likeRepository, times(1)).save(existingLike);
+    }
+
+    @Test
+    void testLegacyZeroVoteValueFallbackAddsOneNotTwo() {
+        User currentUser = new User();
+        currentUser.setId(1L);
+        currentUser.setUsername("liker");
+        mockCurrentUser(currentUser);
+
+        Post post = new Post();
+        post.setId(10L);
+        post.setLikes(1);
+        post.setDeleted(false);
+
+        Like legacyLike = new Like();
+        legacyLike.setUser(currentUser);
+        legacyLike.setPost(post);
+        legacyLike.setVoteValue(0);
+
+        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        when(likeRepository.findByUserAndPost(currentUser, post)).thenReturn(Optional.of(legacyLike));
+
+        LikeResponse response = likeService.toggleLikePost(10L);
+
+        assertEquals(2, post.getLikes());
+        assertEquals(1, legacyLike.getVoteValue());
+        assertEquals(1, response.getUserVote());
+        assertEquals(2, response.getLikes());
     }
 
     @Test
@@ -171,11 +321,45 @@ class LikeServiceImplTest {
         when(commentRepository.findById(20L)).thenReturn(Optional.of(comment));
         when(likeRepository.findByUserAndComment(currentUser, comment)).thenReturn(Optional.empty());
 
-        likeService.toggleLikeComment(10L, 20L);
+        LikeResponse response = likeService.toggleLikeComment(10L, 20L);
 
         assertEquals(1, comment.getLikes());
+        assertEquals(1, response.getUserVote());
+        assertTrue(response.isLiked());
         verify(likeRepository, times(1)).save(any(Like.class));
         verify(commentRepository, times(1)).save(comment);
+    }
+
+    @Test
+    void testToggleUnlikeCommentSwitchShiftsByMinusTwo() {
+        User currentUser = new User();
+        currentUser.setId(1L);
+        currentUser.setUsername("liker");
+        mockCurrentUser(currentUser);
+
+        Post post = new Post();
+        post.setId(10L);
+
+        Comment comment = new Comment();
+        comment.setId(20L);
+        comment.setPost(post);
+        comment.setLikes(2);
+        comment.setDeleted(false);
+
+        Like existingLike = new Like();
+        existingLike.setUser(currentUser);
+        existingLike.setComment(comment);
+        existingLike.setVoteValue(1);
+
+        when(commentRepository.findById(20L)).thenReturn(Optional.of(comment));
+        when(likeRepository.findByUserAndComment(currentUser, comment)).thenReturn(Optional.of(existingLike));
+
+        LikeResponse response = likeService.toggleUnlikeComment(10L, 20L);
+
+        assertEquals(0, comment.getLikes());
+        assertEquals(-1, response.getUserVote());
+        assertFalse(response.isLiked());
+        assertEquals(0, response.getLikes());
     }
 
     @Test
@@ -183,9 +367,6 @@ class LikeServiceImplTest {
         User currentUser = new User();
         currentUser.setUsername("liker");
         mockCurrentUser(currentUser);
-
-        Post post = new Post();
-        post.setId(10L);
 
         Post otherPost = new Post();
         otherPost.setId(99L);

@@ -7,9 +7,10 @@ import com.yearis.blog_application.entity.Role;
 import com.yearis.blog_application.entity.User;
 import com.yearis.blog_application.enums.NotificationType;
 import com.yearis.blog_application.exception.BadRequestException;
-import com.yearis.blog_application.exception.UnAuthenticatedException;
+import com.yearis.blog_application.exception.UnauthorizedAccessException;
 import com.yearis.blog_application.mappers.CommentMapper;
 import com.yearis.blog_application.payload.request.CommentRequest;
+import com.yearis.blog_application.payload.response.CommentResponse;
 import com.yearis.blog_application.repository.CommentRepository;
 import com.yearis.blog_application.repository.LikeRepository;
 import com.yearis.blog_application.repository.PostRepository;
@@ -89,6 +90,7 @@ class CommentServiceImplTest {
         Comment comment = new Comment();
         when(commentMapper.mapToEntity(request)).thenReturn(comment);
         when(commentRepository.save(comment)).thenReturn(comment);
+        when(commentMapper.mapToResponse(comment)).thenReturn(new CommentResponse());
 
         commentService.createComment(10L, request);
 
@@ -119,6 +121,7 @@ class CommentServiceImplTest {
         Comment comment = new Comment();
         when(commentMapper.mapToEntity(request)).thenReturn(comment);
         when(commentRepository.save(comment)).thenReturn(comment);
+        when(commentMapper.mapToResponse(comment)).thenReturn(new CommentResponse());
 
         commentService.createComment(10L, request);
 
@@ -206,6 +209,8 @@ class CommentServiceImplTest {
 
         when(postRepository.findById(10L)).thenReturn(Optional.of(post));
         when(commentRepository.findById(100L)).thenReturn(Optional.of(comment));
+        when(commentRepository.save(comment)).thenReturn(comment);
+        when(commentMapper.mapToResponse(comment)).thenReturn(new CommentResponse());
 
         CommentRequest request = new CommentRequest();
         request.setBody("Updated text");
@@ -240,7 +245,7 @@ class CommentServiceImplTest {
         CommentRequest request = new CommentRequest();
         request.setBody("Updated text");
 
-        assertThrows(UnAuthenticatedException.class, () -> commentService.updateComment(10L, 100L, request));
+        assertThrows(UnauthorizedAccessException.class, () -> commentService.updateComment(10L, 100L, request));
     }
 
     @Test
@@ -307,12 +312,19 @@ class CommentServiceImplTest {
     }
 
     @Test
-    void testGetCommentsByUserIdUnauthorizedThrowsException() {
+    void testGetCommentsByUserIdHiddenReturnsEmpty() {
         User currentUser = new User();
         currentUser.setId(1L);
         currentUser.setUsername("user1");
+        currentUser.setRoles(Set.of());
+        when(authentication.isAuthenticated()).thenReturn(true);
         mockCurrentUser(currentUser);
 
-        assertThrows(UnAuthenticatedException.class, () -> commentService.getCommentsByUserId(2L, 0, 10));
+        User targetUser = new User();
+        targetUser.setId(2L);
+        targetUser.setCommentsVisible(false);
+        when(userRepository.findById(2L)).thenReturn(Optional.of(targetUser));
+
+        assertTrue(commentService.getCommentsByUserId(2L, 0, 10).isEmpty());
     }
 }

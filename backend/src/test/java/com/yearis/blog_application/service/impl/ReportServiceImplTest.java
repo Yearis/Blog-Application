@@ -91,6 +91,7 @@ class ReportServiceImplTest {
     @Test
     void testReportUser_UserNotFound() {
         User currentUser = new User();
+        currentUser.setId(1L);
         currentUser.setUsername("reporter");
         mockCurrentUser(currentUser);
 
@@ -102,6 +103,44 @@ class ReportServiceImplTest {
         assertThrows(com.yearis.blog_application.exception.ResourceNotFoundException.class, () -> {
             reportService.reportUser(2L, request);
         });
+    }
+
+    @Test
+    void testReportUser_SelfReportThrowsBadRequest() {
+        User currentUser = new User();
+        currentUser.setId(1L);
+        currentUser.setUsername("reporter");
+        mockCurrentUser(currentUser);
+
+        CreateReportRequest request = new CreateReportRequest();
+        request.setCriteria(ReportCriteria.SPAM);
+
+        assertThrows(com.yearis.blog_application.exception.BadRequestException.class, () -> {
+            reportService.reportUser(1L, request);
+        });
+    }
+
+    @Test
+    void testResolveReportSuccess() {
+        Report report = new Report();
+        report.setId(50L);
+        report.setResolved(false);
+
+        when(reportRepository.findById(50L)).thenReturn(Optional.of(report));
+
+        String result = reportService.resolveReport(50L);
+
+        assertEquals("Report resolved", result);
+        assertTrue(report.isResolved());
+        verify(reportRepository, times(1)).save(report);
+    }
+
+    @Test
+    void testResolveAllReportsForUser() {
+        String result = reportService.resolveAllReportsForUser(2L);
+
+        assertEquals("Reports resolved", result);
+        verify(reportRepository, times(1)).resolveAllByReportedUserId(2L);
     }
 
     @Test
