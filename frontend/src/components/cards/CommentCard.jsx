@@ -423,6 +423,7 @@ export default function CommentCard({ comment, currentUser = null }) {
                                     <Button
                                         variant="ghost"
                                         size="xs"
+                                        nativeButton={false}
                                         aria-label="Appeal comment removal"
                                         className="text-amber-600 hover:bg-amber-500/10 hover:text-amber-600"
                                         render={

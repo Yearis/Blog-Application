@@ -139,6 +139,7 @@ export default function AdminReportDetailPage() {
                         <Button
                             variant="outline"
                             size="sm"
+                            nativeButton={false}
                             className="rounded-full"
                             render={<Link href={targetHref} />}
                         >

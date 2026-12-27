@@ -296,6 +296,7 @@ export default function PostCard({
                                 <Button
                                     variant="ghost"
                                     size="xs"
+                                    nativeButton={false}
                                     aria-label="Appeal post removal"
                                     className="text-amber-600 hover:bg-amber-500/10 hover:text-amber-600"
                                     render={
@@ -313,6 +314,7 @@ export default function PostCard({
                                 <Button
                                     variant="ghost"
                                     size="xs"
+                                    nativeButton={false}
                                     aria-label="Edit post"
                                     render={
                                         <Link href={`/post/${post.id}/edit`} />
