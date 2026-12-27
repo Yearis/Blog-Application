@@ -40,7 +40,12 @@ function clearEmailChangeSession() {
 export default function SettingsPage() {
     const router = useRouter();
     const queryClient = useQueryClient();
-    const { currentUser, loading: authLoading, refreshUser, logout } = useAuth();
+    const {
+        currentUser,
+        loading: authLoading,
+        refreshUser,
+        logout,
+    } = useAuth();
 
     // --- Email Change State ---
     const [emailStep, setEmailStep] = useState("request"); // "request" | "verify"
@@ -66,6 +71,10 @@ export default function SettingsPage() {
     const [passwordSuccess, setPasswordSuccess] = useState("");
     const [passwordSubmitting, setPasswordSubmitting] = useState(false);
 
+    // --- Visibility State ---
+    const [optimisticVisibility, setOptimisticVisibility] = useState(null); // { postsVisible?, commentsVisible? } | null
+    const [visibilityError, setVisibilityError] = useState("");
+
     // --- Delete Account State ---
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [deleteError, setDeleteError] = useState("");
@@ -88,7 +97,8 @@ export default function SettingsPage() {
     // Single interval for OTP + resend timers
     useEffect(() => {
         if (emailStep !== "verify") return;
-        const hasActiveTimer = otpExpiresAt > Date.now() || resendAt > Date.now();
+        const hasActiveTimer =
+            otpExpiresAt > Date.now() || resendAt > Date.now();
         if (!hasActiveTimer) return;
 
         const timer = setInterval(() => {
@@ -114,9 +124,7 @@ export default function SettingsPage() {
     const passwordsMatch =
         newPassword.length > 0 && newPassword === confirmationNewPassword;
     const canChangePassword =
-        currentPassword.length > 0 &&
-        newPassword.length >= 8 &&
-        passwordsMatch;
+        currentPassword.length > 0 && newPassword.length >= 8 && passwordsMatch;
 
     function startEmailTimers(targetEmail) {
         const current = Date.now();
@@ -268,6 +276,42 @@ export default function SettingsPage() {
         );
     }
 
+    const postsVisible =
+        optimisticVisibility?.postsVisible ??
+        Boolean(currentUser?.postsVisible ?? true);
+    const commentsVisible =
+        optimisticVisibility?.commentsVisible ??
+        Boolean(currentUser?.commentsVisible ?? true);
+
+    async function handleToggleVisibility(kind) {
+        if (!currentUser) return;
+
+        setVisibilityError("");
+        const isPosts = kind === "posts";
+        const nextValue = isPosts ? !postsVisible : !commentsVisible;
+
+        setOptimisticVisibility({
+            postsVisible: isPosts ? nextValue : postsVisible,
+            commentsVisible: isPosts ? commentsVisible : nextValue,
+        });
+
+        try {
+            await apiFetch(`/api/users/visibility/${kind}`, {
+                method: "PATCH",
+            });
+            await refreshUser();
+            queryClient.invalidateQueries({
+                queryKey: ["api", `/api/users/${currentUser.id}`],
+            });
+        } catch (err) {
+            setVisibilityError(
+                err?.message || "Could not update visibility setting.",
+            );
+        } finally {
+            setOptimisticVisibility(null);
+        }
+    }
+
     return (
         <section className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8">
             <div>
@@ -275,8 +319,98 @@ export default function SettingsPage() {
                     Settings
                 </h1>
                 <p className="text-sm text-muted-foreground">
-                    Manage your email, password, and account.
+                    Manage your privacy, email, password, and account.
                 </p>
+            </div>
+
+            <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+                <h2 className="text-lg font-semibold text-foreground">
+                    Profile visibility
+                </h2>
+
+                <p className="mt-1 text-sm text-muted-foreground">
+                    Control whether other users can see your posts and comments
+                    on your profile. Admins can always view them for moderation.
+                </p>
+
+                <div className="mt-4 flex flex-col divide-y divide-border">
+                    {/* Posts visibility toggle */}
+                    <div className="flex items-center justify-between gap-4 py-3">
+                        <div>
+                            <p className="text-sm font-medium text-foreground">
+                                Show posts on profile
+                            </p>
+
+                            <p className="text-xs text-muted-foreground">
+                                {postsVisible
+                                    ? "Anyone visiting your profile can see your posts."
+                                    : "Your posts are hidden from other users on your profile."}
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            role="switch"
+                            aria-checked={postsVisible}
+                            aria-label="Toggle posts visibility"
+                            onClick={() => handleToggleVisibility("posts")}
+                            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-ring/40 ${
+                                postsVisible ? "bg-primary" : "bg-muted"
+                            }`}
+                        >
+                            <span
+                                className={`inline-block h-4 w-4 transform rounded-full bg-background shadow-xs transition-transform ${
+                                    postsVisible
+                                        ? "translate-x-6"
+                                        : "translate-x-1"
+                                }`}
+                            />
+                        </button>
+                    </div>
+
+                    {/* Comments visibility toggle */}
+                    <div className="flex items-center justify-between gap-4 py-3">
+                        <div>
+                            <p className="text-sm font-medium text-foreground">
+                                Show comments on profile
+                            </p>
+
+                            <p className="text-xs text-muted-foreground">
+                                {commentsVisible
+                                    ? "Anyone visiting your profile can see your comments."
+                                    : "Your comments are hidden from other users on your profile."}
+                            </p>
+                        </div>
+
+                        <button
+                            type="button"
+                            role="switch"
+                            aria-checked={commentsVisible}
+                            aria-label="Toggle comments visibility"
+                            onClick={() => handleToggleVisibility("comments")}
+                            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-ring/40 ${
+                                commentsVisible ? "bg-primary" : "bg-muted"
+                            }`}
+                        >
+                            <span
+                                className={`inline-block h-4 w-4 transform rounded-full bg-background shadow-xs transition-transform ${
+                                    commentsVisible
+                                        ? "translate-x-6"
+                                        : "translate-x-1"
+                                }`}
+                            />
+                        </button>
+                    </div>
+                </div>
+
+                {visibilityError && (
+                    <p
+                        role="alert"
+                        className="mt-2 text-xs font-medium text-destructive"
+                    >
+                        {visibilityError}
+                    </p>
+                )}
             </div>
 
             {/* 1. Change Email */}
@@ -324,7 +458,9 @@ export default function SettingsPage() {
                         <div className="flex justify-end">
                             <Button
                                 type="submit"
-                                disabled={!canRequestEmailOtp || emailSubmitting}
+                                disabled={
+                                    !canRequestEmailOtp || emailSubmitting
+                                }
                                 className="rounded-full px-5"
                             >
                                 {emailSubmitting ? "Sending..." : "Send OTP"}
