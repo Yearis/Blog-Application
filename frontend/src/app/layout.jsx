@@ -2,10 +2,8 @@ import "@/src/globals.css";
 
 import { Inter } from "next/font/google";
 import NavBar from "@/src/components/bars/NavBar";
-import MobileNavBar from "@/src/components/bars/MobileNavBar";
 import BannedBanner from "@/src/components/bars/BannedBanner";
 import SideBar from "@/src/components/bars/SideBar";
-import MobileBottomBar from "@/src/components/bars/MobileBottomBar";
 import QueryProvider from "@/src/components/providers/QueryProvider";
 import NotificationProvider from "@/src/components/providers/NotificationProvider";
 import { AuthProvider } from "../context/AuthContext";
@@ -64,17 +62,15 @@ export default function RootLayout({ children }) {
                     <AuthProvider>
                         <NotificationProvider>
                             <NavBar />
-                            <MobileNavBar />
                             <BannedBanner />
 
                             <div className="flex min-h-[calc(100vh-3.5rem)] w-full">
                                 <SideBar />
 
-                                <main className="min-w-0 flex-1 pb-20 md:pb-10">
+                                <main className="min-w-0 flex-1 pb-10">
                                     {children}
                                 </main>
                             </div>
-                            <MobileBottomBar />
                         </NotificationProvider>
                     </AuthProvider>
                 </QueryProvider>
