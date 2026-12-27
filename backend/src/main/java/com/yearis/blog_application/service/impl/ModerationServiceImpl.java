@@ -58,9 +58,13 @@ public class ModerationServiceImpl implements ModerationService {
     @Override
     public List<PostResponse> getDeletedPosts(int pageNo, int pageSize) {
         Pageable pageable = PageRequest.of(pageNo, pageSize, Sort.by("createdDate").descending());
-        
+
         return postRepository.findAdminDeletedPosts(pageable).stream()
-                .map(postMapper::mapToResponse)
+                .map(post -> {
+                    PostResponse response = postMapper.mapToResponse(post);
+                    response.setContent(post.getContent());
+                    return response;
+                })
                 .toList();
     }
 
@@ -68,7 +72,11 @@ public class ModerationServiceImpl implements ModerationService {
     public List<CommentResponse> getDeletedComments(int pageNo, int pageSize) {
         Pageable pageable = PageRequest.of(pageNo, pageSize, Sort.by("createdDate").descending());
         return commentRepository.findAdminDeletedComments(pageable).stream()
-                .map(commentMapper::mapToResponse)
+                .map(comment -> {
+                    CommentResponse response = commentMapper.mapToResponse(comment);
+                    response.setBody(comment.getBody());
+                    return response;
+                })
                 .toList();
     }
 

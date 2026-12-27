@@ -51,7 +51,7 @@ export default function AvatarMenu({ trigger }) {
                         </DropdownMenuItem>
 
                         <DropdownMenuItem render={<Link href="/appeals" />}>
-                            <Scale /> My Appeals
+                            <Scale /> Notices
                         </DropdownMenuItem>
 
                         {isAdmin && (

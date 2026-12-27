@@ -78,6 +78,14 @@ public class PostServiceImpl implements PostService {
 
     private PostResponse toPostResponse(Post post, User viewer) {
         PostResponse response = postMapper.mapToResponse(post);
+        if (post.isDeleted() && post.getAuthor() != null && viewer != null) {
+            boolean isOwner = viewer.getId().equals(post.getAuthor().getId());
+            boolean isAdmin = viewer.getRoles().stream()
+                    .anyMatch(r -> r.getName().equals("ROLE_ADMIN") || r.getName().equals("ROLE_SUPER_ADMIN"));
+            if (isOwner || isAdmin) {
+                response.setContent(post.getContent());
+            }
+        }
         if (viewer != null) {
             int userVote = likeRepository.findByUserAndPost(viewer, post)
                     .map(Like::getVoteValue)

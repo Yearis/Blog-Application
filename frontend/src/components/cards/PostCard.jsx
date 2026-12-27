@@ -15,6 +15,7 @@ import {
     Bookmark,
     Loader2,
     RotateCcw,
+    ShieldAlert,
 } from "lucide-react";
 import { formatRelativeTime } from "@/src/lib/formatDate";
 import { isAdminUser } from "@/src/lib/roles";
@@ -39,6 +40,12 @@ export default function PostCard({
 
     const isOwner = currentUser?.id != null && currentUser.id === post.authorId;
     const isAdmin = isAdminUser(currentUser);
+    const isAdminDeleted =
+        post.isDeleted && post.content !== "[deleted by user]";
+    const displayedContent =
+        isAdminDeleted && !isOwner && !isAdmin
+            ? "[deleted by admin]"
+            : post.content;
 
     const currentVote =
         optimisticVote?.userVote ??
@@ -51,6 +58,7 @@ export default function PostCard({
     const isSaved = optimisticSaved ?? Boolean(post.isSaved);
 
     async function handleVote(direction) {
+        if (post.isDeleted) return;
         if (!currentUser) {
             router.push("/login");
             return;
@@ -256,15 +264,36 @@ export default function PostCard({
                 <div className="flex items-center gap-1">
                     {isOwner ? (
                         <>
-                            <Button
-                                variant="ghost"
-                                size="xs"
-                                aria-label="Edit post"
-                                render={<Link href={`/post/${post.id}/edit`} />}
-                            >
-                                <Pencil className="h-3.5 w-3.5" />
-                                Edit
-                            </Button>
+                            {isAdminDeleted && (
+                                <Button
+                                    variant="ghost"
+                                    size="xs"
+                                    aria-label="Appeal post removal"
+                                    className="text-amber-600 hover:bg-amber-500/10 hover:text-amber-600"
+                                    render={
+                                        <Link
+                                            href={`/appeals/new?type=POST&targetId=${post.id}`}
+                                        />
+                                    }
+                                >
+                                    <ShieldAlert className="h-3.5 w-3.5" />
+                                    Appeal
+                                </Button>
+                            )}
+
+                            {!post.isDeleted && (
+                                <Button
+                                    variant="ghost"
+                                    size="xs"
+                                    aria-label="Edit post"
+                                    render={
+                                        <Link href={`/post/${post.id}/edit`} />
+                                    }
+                                >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                    Edit
+                                </Button>
+                            )}
 
                             {/* Owner delete button */}
                             <Button
@@ -285,7 +314,7 @@ export default function PostCard({
                             </Button>
                         </>
                     ) : isAdmin ? (
-                        post.isDeleted ? (
+                        isAdminDeleted ? (
                             /* Admin restore button */
                             <Button
                                 type="button"
@@ -303,7 +332,7 @@ export default function PostCard({
                                 )}
                                 {restoring ? "Restoring..." : "Restore"}
                             </Button>
-                        ) : (
+                        ) : !post.isDeleted ? (
                             /* Admin delete button (separate from owner delete) */
                             <Button
                                 type="button"
@@ -321,7 +350,7 @@ export default function PostCard({
                                 )}
                                 {deleting ? "Deleting..." : "Delete"}
                             </Button>
-                        )
+                        ) : null
                     ) : (
                         <ReportButton
                             endpoint={`/api/posts/${post.id}/report`}
@@ -351,14 +380,19 @@ export default function PostCard({
             </div>
 
             {/* Content */}
+            {isAdminDeleted && (isOwner || isAdmin) && (
+                <p className="mb-1 text-xs font-medium text-destructive">
+                    [this was removed by admin]
+                </p>
+            )}
             {isFullView ? (
                 <div className="mb-4 whitespace-pre-line text-sm leading-relaxed text-foreground/90">
-                    {post.content}
+                    {displayedContent}
                 </div>
             ) : (
                 <Link href={`/post/${post.id}`} className="mb-4 block">
                     <p className="line-clamp-5 whitespace-pre-line text-sm leading-relaxed text-foreground/90">
-                        {post.content}
+                        {displayedContent}
                     </p>
                 </Link>
             )}
@@ -366,20 +400,27 @@ export default function PostCard({
             {/* Action buttons */}
             <div className="flex flex-wrap items-center gap-2">
                 {/* Upvote / Downvote pill */}
-                <div className="inline-flex items-center rounded-full border border-border bg-secondary/50">
+                <div
+                    className={`inline-flex items-center rounded-full border border-border bg-secondary/50 ${
+                        post.isDeleted ? "opacity-50" : ""
+                    }`}
+                >
                     <Button
                         type="button"
                         variant="ghost"
                         size="sm"
+                        disabled={post.isDeleted}
                         onClick={() => handleVote(1)}
                         aria-label={
                             currentVote === 1 ? "Remove upvote" : "Upvote post"
                         }
                         aria-pressed={currentVote === 1}
                         className={`rounded-l-full rounded-r-none px-3 ${
-                            currentVote === 1
-                                ? "text-orange-600 hover:text-orange-600"
-                                : "text-foreground"
+                            post.isDeleted
+                                ? "cursor-not-allowed text-muted-foreground"
+                                : currentVote === 1
+                                  ? "text-orange-600 hover:text-orange-600"
+                                  : "text-foreground"
                         }`}
                     >
                         <ArrowBigUp
@@ -395,6 +436,7 @@ export default function PostCard({
                         type="button"
                         variant="ghost"
                         size="sm"
+                        disabled={post.isDeleted}
                         onClick={() => handleVote(-1)}
                         aria-label={
                             currentVote === -1
@@ -403,9 +445,11 @@ export default function PostCard({
                         }
                         aria-pressed={currentVote === -1}
                         className={`rounded-r-full rounded-l-none px-2.5 ${
-                            currentVote === -1
-                                ? "text-blue-600 hover:text-blue-600"
-                                : "text-foreground"
+                            post.isDeleted
+                                ? "cursor-not-allowed text-muted-foreground"
+                                : currentVote === -1
+                                  ? "text-blue-600 hover:text-blue-600"
+                                  : "text-foreground"
                         }`}
                     >
                         <ArrowBigDown

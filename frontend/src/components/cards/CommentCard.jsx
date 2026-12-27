@@ -17,6 +17,7 @@ import {
     ChevronUp,
     Loader2,
     RotateCcw,
+    ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ReportButton from "@/src/components/buttons/ReportButton";
@@ -57,6 +58,12 @@ export default function CommentCard({ comment, currentUser = null }) {
     const isOwner =
         currentUser?.id != null && currentUser.id === comment.authorId;
     const isAdmin = isAdminUser(currentUser);
+    const isAdminDeleted =
+        comment.isDeleted && comment.body !== "[deleted by user]";
+    const displayedBody =
+        isAdminDeleted && !isOwner && !isAdmin
+            ? "[deleted by admin]"
+            : comment.body;
 
     const currentVote =
         optimisticVote?.userVote ??
@@ -81,6 +88,7 @@ export default function CommentCard({ comment, currentUser = null }) {
     }
 
     async function handleVote(direction) {
+        if (comment.isDeleted) return;
         if (!currentUser) {
             router.push("/login");
             return;
@@ -330,7 +338,7 @@ export default function CommentCard({ comment, currentUser = null }) {
                                     )}
                                 </Button>
                             ) : isAdmin ? (
-                                comment.isDeleted ? (
+                                isAdminDeleted ? (
                                     /* Admin restore (collapsed) */
                                     <Button
                                         type="button"
@@ -347,7 +355,7 @@ export default function CommentCard({ comment, currentUser = null }) {
                                             <RotateCcw className="h-3.5 w-3.5" />
                                         )}
                                     </Button>
-                                ) : (
+                                ) : !comment.isDeleted ? (
                                     /* Admin delete (collapsed) */
                                     <Button
                                         type="button"
@@ -364,20 +372,39 @@ export default function CommentCard({ comment, currentUser = null }) {
                                             <Trash2 className="h-3.5 w-3.5" />
                                         )}
                                     </Button>
-                                )
+                                ) : null
                             ) : null
                         ) : isOwner ? (
                             <>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="xs"
-                                    aria-label="Edit comment"
-                                    onClick={() => setIsEditing(true)}
-                                >
-                                    <Pencil className="h-3 w-3" />
-                                    Edit
-                                </Button>
+                                {isAdminDeleted && (
+                                    <Button
+                                        variant="ghost"
+                                        size="xs"
+                                        aria-label="Appeal comment removal"
+                                        className="text-amber-600 hover:bg-amber-500/10 hover:text-amber-600"
+                                        render={
+                                            <Link
+                                                href={`/appeals/new?type=COMMENT&targetId=${comment.id}`}
+                                            />
+                                        }
+                                    >
+                                        <ShieldAlert className="h-3 w-3" />
+                                        Appeal
+                                    </Button>
+                                )}
+
+                                {!comment.isDeleted && (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="xs"
+                                        aria-label="Edit comment"
+                                        onClick={() => setIsEditing(true)}
+                                    >
+                                        <Pencil className="h-3 w-3" />
+                                        Edit
+                                    </Button>
+                                )}
 
                                 {/* Owner delete button */}
                                 <Button
@@ -398,7 +425,7 @@ export default function CommentCard({ comment, currentUser = null }) {
                                 </Button>
                             </>
                         ) : isAdmin ? (
-                            comment.isDeleted ? (
+                            isAdminDeleted ? (
                                 /* Admin restore button */
                                 <Button
                                     type="button"
@@ -416,7 +443,7 @@ export default function CommentCard({ comment, currentUser = null }) {
                                     )}
                                     {restoring ? "Restoring..." : "Restore"}
                                 </Button>
-                            ) : (
+                            ) : !comment.isDeleted ? (
                                 /* Admin delete button (separate from owner delete) */
                                 <Button
                                     type="button"
@@ -434,7 +461,7 @@ export default function CommentCard({ comment, currentUser = null }) {
                                     )}
                                     {deleting ? "Deleting..." : "Delete"}
                                 </Button>
-                            )
+                            ) : null
                         ) : (
                             <ReportButton
                                 endpoint={`/api/posts/${comment.postId}/comments/${comment.id}/report`}
@@ -455,20 +482,32 @@ export default function CommentCard({ comment, currentUser = null }) {
                                 />
                             </div>
                         ) : (
-                            <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-foreground/90">
-                                {comment.body}
-                            </p>
+                            <>
+                                {isAdminDeleted && (isOwner || isAdmin) && (
+                                    <p className="mt-1.5 text-xs font-medium text-destructive">
+                                        [this was removed by admin]
+                                    </p>
+                                )}
+                                <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-foreground/90">
+                                    {displayedBody}
+                                </p>
+                            </>
                         )}
 
                         {/* Action buttons */}
                         {!isEditing && (
                             <div className="mt-2 flex flex-wrap items-center gap-1.5">
                                 {/* Upvote / Downvote pill */}
-                                <div className="inline-flex items-center rounded-full border border-border bg-secondary/50">
+                                <div
+                                    className={`inline-flex items-center rounded-full border border-border bg-secondary/50 ${
+                                        comment.isDeleted ? "opacity-50" : ""
+                                    }`}
+                                >
                                     <Button
                                         type="button"
                                         variant="ghost"
                                         size="xs"
+                                        disabled={comment.isDeleted}
                                         onClick={() => handleVote(1)}
                                         aria-label={
                                             currentVote === 1
@@ -477,9 +516,11 @@ export default function CommentCard({ comment, currentUser = null }) {
                                         }
                                         aria-pressed={currentVote === 1}
                                         className={`rounded-l-full rounded-r-none px-2 ${
-                                            currentVote === 1
-                                                ? "text-orange-600 hover:text-orange-600"
-                                                : "text-foreground"
+                                            comment.isDeleted
+                                                ? "cursor-not-allowed text-muted-foreground"
+                                                : currentVote === 1
+                                                  ? "text-orange-600 hover:text-orange-600"
+                                                  : "text-foreground"
                                         }`}
                                     >
                                         <ArrowBigUp
@@ -499,6 +540,7 @@ export default function CommentCard({ comment, currentUser = null }) {
                                         type="button"
                                         variant="ghost"
                                         size="xs"
+                                        disabled={comment.isDeleted}
                                         onClick={() => handleVote(-1)}
                                         aria-label={
                                             currentVote === -1
@@ -507,9 +549,11 @@ export default function CommentCard({ comment, currentUser = null }) {
                                         }
                                         aria-pressed={currentVote === -1}
                                         className={`rounded-r-full rounded-l-none px-1.5 ${
-                                            currentVote === -1
-                                                ? "text-blue-600 hover:text-blue-600"
-                                                : "text-foreground"
+                                            comment.isDeleted
+                                                ? "cursor-not-allowed text-muted-foreground"
+                                                : currentVote === -1
+                                                  ? "text-blue-600 hover:text-blue-600"
+                                                  : "text-foreground"
                                         }`}
                                     >
                                         <ArrowBigDown

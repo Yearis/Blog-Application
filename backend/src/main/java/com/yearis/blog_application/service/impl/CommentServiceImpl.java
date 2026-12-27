@@ -71,6 +71,14 @@ public class CommentServiceImpl implements CommentService {
 
     private CommentResponse toCommentResponse(Comment comment, User viewer) {
         CommentResponse response = commentMapper.mapToResponse(comment);
+        if (comment.isDeleted() && comment.getAuthor() != null && viewer != null) {
+            boolean isOwner = viewer.getId().equals(comment.getAuthor().getId());
+            boolean isAdmin = viewer.getRoles().stream()
+                    .anyMatch(r -> r.getName().equals("ROLE_ADMIN") || r.getName().equals("ROLE_SUPER_ADMIN"));
+            if (isOwner || isAdmin) {
+                response.setBody(comment.getBody());
+            }
+        }
         if (viewer != null) {
             int userVote = likeRepository.findByUserAndComment(viewer, comment)
                     .map(Like::getVoteValue)

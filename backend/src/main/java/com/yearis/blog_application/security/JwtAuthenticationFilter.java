@@ -87,7 +87,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         String path = request.getRequestURI();
                         boolean isAllowedForBanned =
                                 "GET".equalsIgnoreCase(method)
-                                || ("POST".equalsIgnoreCase(method) && path.endsWith("/api/appeals"))
+                                || ("POST".equalsIgnoreCase(method) && path.contains("/api/appeals"))
                                 || ("POST".equalsIgnoreCase(method) && path.endsWith("/api/auth/logout"));
 
                         if (!isAllowedForBanned) {

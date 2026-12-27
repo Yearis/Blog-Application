@@ -3,12 +3,16 @@ package com.yearis.blog_application.service.impl;
 import com.yearis.blog_application.entity.Appeal;
 import com.yearis.blog_application.entity.User;
 import com.yearis.blog_application.enums.AppealStatus;
+import com.yearis.blog_application.enums.AppealTargetType;
 import com.yearis.blog_application.exception.BadRequestException;
 import com.yearis.blog_application.exception.ResourceNotFoundException;
 import com.yearis.blog_application.payload.request.AppealRequest;
 import com.yearis.blog_application.payload.request.AppealReviewRequest;
+import com.yearis.blog_application.payload.request.ContentAppealRequest;
 import com.yearis.blog_application.payload.response.AppealResponse;
 import com.yearis.blog_application.repository.AppealRepository;
+import com.yearis.blog_application.repository.CommentRepository;
+import com.yearis.blog_application.repository.PostRepository;
 import com.yearis.blog_application.repository.UserRepository;
 import com.yearis.blog_application.service.AppealService;
 import com.yearis.blog_application.service.CommentService;
@@ -31,6 +35,8 @@ public class AppealServiceImpl implements AppealService {
 
     private final AppealRepository appealRepository;
     private final UserRepository userRepository;
+    private final PostRepository postRepository;
+    private final CommentRepository commentRepository;
     private final UserService userService;
     private final PostService postService;
     private final CommentService commentService;
@@ -68,6 +74,44 @@ public class AppealServiceImpl implements AppealService {
                 .user(user)
                 .targetType(request.getTargetType())
                 .targetId(request.getTargetId())
+                .reason(request.getReason())
+                .status(AppealStatus.PENDING)
+                .build();
+
+        return mapToResponse(appealRepository.save(appeal));
+    }
+
+    @Override
+    @Transactional
+    public AppealResponse appealPost(Long postId, ContentAppealRequest request) {
+        User user = currentUser();
+
+        postRepository.findById(postId)
+                .orElseThrow(() -> new ResourceNotFoundException("Post", "id", postId));
+
+        Appeal appeal = Appeal.builder()
+                .user(user)
+                .targetType(AppealTargetType.POST)
+                .targetId(postId)
+                .reason(request.getReason())
+                .status(AppealStatus.PENDING)
+                .build();
+
+        return mapToResponse(appealRepository.save(appeal));
+    }
+
+    @Override
+    @Transactional
+    public AppealResponse appealComment(Long commentId, ContentAppealRequest request) {
+        User user = currentUser();
+
+        commentRepository.findById(commentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Comment", "id", commentId));
+
+        Appeal appeal = Appeal.builder()
+                .user(user)
+                .targetType(AppealTargetType.COMMENT)
+                .targetId(commentId)
                 .reason(request.getReason())
                 .status(AppealStatus.PENDING)
                 .build();
