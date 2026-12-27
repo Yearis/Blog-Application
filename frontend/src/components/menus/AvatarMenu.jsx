@@ -7,6 +7,7 @@ import {
     LogOut,
     Scale,
     Settings,
+    Shield,
     User,
     UserPlus,
 } from "lucide-react";
@@ -18,10 +19,12 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/src/context/AuthContext";
+import { isAdminUser } from "@/src/lib/roles";
 
 export default function AvatarMenu({ trigger }) {
     const router = useRouter();
     const { currentUser, logout } = useAuth();
+    const isAdmin = isAdminUser(currentUser);
 
     async function handleLogout() {
         await logout();
@@ -50,6 +53,12 @@ export default function AvatarMenu({ trigger }) {
                         <DropdownMenuItem render={<Link href="/appeals" />}>
                             <Scale /> My Appeals
                         </DropdownMenuItem>
+
+                        {isAdmin && (
+                            <DropdownMenuItem render={<Link href="/admin" />}>
+                                <Shield /> Admin Panel
+                            </DropdownMenuItem>
+                        )}
 
                         <DropdownMenuSeparator />
 
