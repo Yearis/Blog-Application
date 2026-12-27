@@ -9,6 +9,8 @@ import com.yearis.blog_application.payload.response.UserUpdateResponse;
 
 import java.util.List;
 
+import org.springframework.web.multipart.MultipartFile;
+
 public interface UserService {
 
     UserUpdateResponse updateUserProfile(UserUpdateRequest userUpdateRequest);
@@ -38,4 +40,8 @@ public interface UserService {
     void togglePostsVisibility();
 
     void toggleCommentsVisibility();
+
+    CurrentUserResponse uploadAvatar(MultipartFile file);
+
+    void deleteAvatar();
 }

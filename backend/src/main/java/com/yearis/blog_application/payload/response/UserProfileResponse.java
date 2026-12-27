@@ -14,6 +14,7 @@ public class UserProfileResponse {
     private Long id;
     private String username;
     private String about;
+    private String avatarUrl;
     private LocalDateTime joinedDate;
     private long followersCount;
     private long followingCount;
@@ -32,4 +33,6 @@ public class UserProfileResponse {
 
     @JsonProperty("isDeleted")
     private boolean isDeleted;
+
+    private String avatarUrl;
 }

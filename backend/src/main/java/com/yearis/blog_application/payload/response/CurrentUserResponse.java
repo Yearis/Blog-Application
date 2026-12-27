@@ -18,6 +18,7 @@ public class CurrentUserResponse {
     private String username;
     private String email;
     private String about;
+    private String avatarUrl;
     private LocalDateTime joinedDate;
 
     @JsonProperty("isEmailVerified")
@@ -34,4 +35,6 @@ public class CurrentUserResponse {
     private boolean isBanned;
     private ReportCriteria banReason;
     private String banDescription;
+
+    private String avatarUrl;
 }

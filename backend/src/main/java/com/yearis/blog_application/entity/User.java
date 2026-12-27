@@ -39,6 +39,12 @@ public class User {
     @Builder.Default
     private String about = "Hey there! I am using the Blog App.";
 
+    @Column(name = "avatar_url", length = 500)
+    private String avatarUrl;
+
+    @Column(name = "avatar_public_id", length = 255)
+    private String avatarPublicId;
+
     @CreationTimestamp
     @Column(name = "joined_date", nullable = false, updatable = false)
     private LocalDateTime joinedDate;

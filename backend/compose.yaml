@@ -51,6 +51,9 @@ services:
             BREVO_SMTP_USERNAME: ${BREVO_SMTP_USERNAME}
             BREVO_SMTP_PASSWORD: ${BREVO_SMTP_PASSWORD}
             QDRANT_URL: http://qdrant:6333
+            CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
+            CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
+            CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
 
     # 3rd technology is Qdrant Vector DB
     qdrant:

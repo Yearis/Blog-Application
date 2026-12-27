@@ -32,4 +32,5 @@ public class PostResponse {
     // we just return what the UI needs to display.
     private Long authorId;
     private String authorName;
+    private String authorAvatarUrl;
 }

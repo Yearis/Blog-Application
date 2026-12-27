@@ -14,8 +14,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -216,5 +218,23 @@ public class UserController {
         userService.toggleCommentsVisibility();
 
         return new ResponseEntity<>("Success", HttpStatus.OK);
+    }
+
+    @Operation(summary = "Upload profile picture", description = "Upload or replace the current user's avatar image (JPEG, PNG, or WebP, max 5 MB)")
+    @PostMapping(value = "/profile/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<CurrentUserResponse> uploadAvatar(@RequestParam("file") MultipartFile file) {
+
+        CurrentUserResponse response = userService.uploadAvatar(file);
+
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @Operation(summary = "Delete profile picture", description = "Remove the current user's avatar image and revert to default")
+    @DeleteMapping("/profile/avatar")
+    public ResponseEntity<String> deleteAvatar() {
+
+        userService.deleteAvatar();
+
+        return new ResponseEntity<>("Avatar removed successfully", HttpStatus.OK);
     }
 }

@@ -16,6 +16,7 @@ import com.yearis.blog_application.repository.FollowRepository;
 import com.yearis.blog_application.repository.ModerationLogRepository;
 import com.yearis.blog_application.repository.RoleRepository;
 import com.yearis.blog_application.repository.UserRepository;
+import com.yearis.blog_application.service.CloudinaryService;
 import com.yearis.blog_application.service.OtpService;
 import com.yearis.blog_application.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -26,8 +27,10 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -44,6 +47,7 @@ public class UserServiceImpl implements UserService {
     private final RoleRepository roleRepository;
     private final FollowRepository followRepository;
     private final ModerationLogRepository moderationLogRepository;
+    private final CloudinaryService cloudinaryService;
 
     // get our current user
     private User currentUser() {
@@ -400,5 +404,37 @@ public class UserServiceImpl implements UserService {
         currentUser.setCommentsVisible(!currentUser.isCommentsVisible());
 
         userRepository.save(currentUser);
+    }
+
+    @Override
+    @Transactional
+    public CurrentUserResponse uploadAvatar(MultipartFile file) {
+        
+        User currentUser = currentUser();
+
+        Map<String, String> uploaded = cloudinaryService.uploadAvatar(file, currentUser.getId());
+
+        currentUser.setAvatarUrl(uploaded.get("url"));
+
+        currentUser.setAvatarPublicId(uploaded.get("publicId"));
+
+        userRepository.save(currentUser);
+
+        return getCurrentUser();
+    }
+
+    @Override
+    @Transactional
+    public void deleteAvatar() {
+        
+        User user = currentUser();
+
+        cloudinaryService.deleteImage(user.getAvatarPublicId());
+
+        user.setAvatarUrl(null);
+
+        user.setAvatarPublicId(null);
+        
+        userRepository.save(user);
     }
 }

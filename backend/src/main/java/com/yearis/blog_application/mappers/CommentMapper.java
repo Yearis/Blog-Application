@@ -14,6 +14,7 @@ public interface CommentMapper {
 
     @Mapping(source = "post.id", target = "postId")
     @Mapping(source = "parent.id", target = "parentId")
+    @Mapping(source = "author.avatarUrl", target = "authorAvatarUrl")
     @Mapping(target = "authorId", ignore = true)
     @Mapping(target = "authorName", ignore = true)
     CommentResponse mapToResponse(Comment comment);
@@ -28,10 +29,13 @@ public interface CommentMapper {
             
             if (comment.getAuthor().isDeleted()) {
                 response.setAuthorName("[deleted_user]");
+                response.setAuthorAvatarUrl(null);
             } else if (comment.getAuthor().isBanned()) {
                 response.setAuthorName("[banned_user]");
+                response.setAuthorAvatarUrl(null);
             } else {
                 response.setAuthorName(comment.getAuthor().getUsername());
+                response.setAuthorAvatarUrl(comment.getAuthor().getAvatarUrl());
             }
 
             if (comment.isDeleted()) {
@@ -40,6 +44,7 @@ public interface CommentMapper {
         } else {
             
             response.setAuthorId(null);
+            response.setAuthorAvatarUrl(null);
             
             if ("[deleted by user]".equals(comment.getBody())) {
                 response.setAuthorName("[deleted]");

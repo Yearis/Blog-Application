@@ -15,6 +15,7 @@ import com.yearis.blog_application.repository.FollowRepository;
 import com.yearis.blog_application.repository.ModerationLogRepository;
 import com.yearis.blog_application.repository.RoleRepository;
 import com.yearis.blog_application.repository.UserRepository;
+import com.yearis.blog_application.service.CloudinaryService;
 import com.yearis.blog_application.service.OtpService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,6 +54,8 @@ class UserServiceImplTest {
     @Mock
     private ModerationLogRepository moderationLogRepository;
     @Mock
+    private CloudinaryService cloudinaryService;
+    @Mock
     private SecurityContext securityContext;
     @Mock
     private Authentication authentication;
@@ -61,7 +64,7 @@ class UserServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        userService = new UserServiceImpl(userRepository, passwordEncoder, userMapper, otpService, roleRepository, followRepository, moderationLogRepository);
+        userService = new UserServiceImpl(userRepository, passwordEncoder, userMapper, otpService, roleRepository, followRepository, moderationLogRepository, cloudinaryService);
         SecurityContextHolder.setContext(securityContext);
     }
 

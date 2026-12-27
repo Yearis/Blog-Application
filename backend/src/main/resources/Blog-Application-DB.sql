@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS users (
     password VARCHAR(255) NOT NULL,
     password_version INT DEFAULT 1,
     about VARCHAR(255) DEFAULT 'Hey there! I am using the Blog App.',
+    avatar_url VARCHAR(500),
+    avatar_public_id VARCHAR(255),
     joined_date DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6),
     is_deleted BIT(1) DEFAULT 0,
     is_banned BIT(1) DEFAULT 0,

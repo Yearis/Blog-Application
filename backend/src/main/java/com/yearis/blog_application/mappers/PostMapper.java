@@ -14,6 +14,7 @@ public interface PostMapper {
 
     // Entity -> Response
     @Mapping(source = "author.id", target = "authorId")
+    @Mapping(source = "author.avatarUrl", target = "authorAvatarUrl")
     @Mapping(target = "authorName", ignore = true)
     PostResponse mapToResponse(Post post);
 
@@ -26,10 +27,13 @@ public interface PostMapper {
             response.setAuthorId(post.getAuthor().getId());
             if (post.getAuthor().isDeleted()) {
                 response.setAuthorName("[deleted_user]");
+                response.setAuthorAvatarUrl(null);
             } else if (post.getAuthor().isBanned()) {
                 response.setAuthorName("[banned_user]");
+                response.setAuthorAvatarUrl(null);
             } else {
                 response.setAuthorName(post.getAuthor().getUsername());
+                response.setAuthorAvatarUrl(post.getAuthor().getAvatarUrl());
             }
 
             if (post.isDeleted()) {
@@ -37,6 +41,7 @@ public interface PostMapper {
             }
         } else {
             response.setAuthorId(null);
+            response.setAuthorAvatarUrl(null);
             if ("[deleted by user]".equals(post.getContent())) {
                 response.setAuthorName("[deleted]");
             } else {

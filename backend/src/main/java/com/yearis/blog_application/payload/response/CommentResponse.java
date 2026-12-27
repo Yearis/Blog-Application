@@ -29,8 +29,11 @@ public class CommentResponse {
     // Flattened Author Info
     private Long authorId;
     private String authorName;
+    private String authorAvatarUrl;
 
     // Context Info
     private Long postId;
     private Long parentId; // Null if it's a top-level comment
+
+    private String avatarUrl;
 }
