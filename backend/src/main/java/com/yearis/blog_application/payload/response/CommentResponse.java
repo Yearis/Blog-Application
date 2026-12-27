@@ -23,6 +23,9 @@ public class CommentResponse {
     @JsonProperty("isSaved")
     private boolean isSaved;
 
+    @JsonProperty("isDeleted")
+    private boolean isDeleted;
+
     // Flattened Author Info
     private Long authorId;
     private String authorName;

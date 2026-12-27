@@ -14,8 +14,10 @@ import {
     Check,
     Bookmark,
     Loader2,
+    RotateCcw,
 } from "lucide-react";
 import { formatRelativeTime } from "@/src/lib/formatDate";
+import { isAdminUser } from "@/src/lib/roles";
 import { apiFetch } from "@/src/lib/api";
 import { Button } from "@/components/ui/button";
 import ReportButton from "@/src/components/buttons/ReportButton";
@@ -32,9 +34,11 @@ export default function PostCard({
     const [optimisticVote, setOptimisticVote] = useState(null); // { userVote, likes } | null
     const [optimisticSaved, setOptimisticSaved] = useState(null); // boolean | null
     const [deleting, setDeleting] = useState(false);
+    const [restoring, setRestoring] = useState(false);
     const [copied, setCopied] = useState(false);
 
     const isOwner = currentUser?.id != null && currentUser.id === post.authorId;
+    const isAdmin = isAdminUser(currentUser);
 
     const currentVote =
         optimisticVote?.userVote ??
@@ -132,6 +136,33 @@ export default function PostCard({
         }
     }
 
+    function invalidatePostLists() {
+        queryClient.invalidateQueries({
+            queryKey: ["api", `/api/posts/${post.id}`],
+        });
+        queryClient.invalidateQueries({
+            queryKey: ["api", "/api/feed/global"],
+        });
+        queryClient.invalidateQueries({
+            queryKey: ["api", "/api/feed/recommendations"],
+        });
+        queryClient.invalidateQueries({
+            queryKey: ["api", "/api/feed/personal"],
+        });
+        queryClient.invalidateQueries({
+            queryKey: ["api", `/api/users/${post.authorId}/posts`],
+        });
+        if (currentUser?.id) {
+            queryClient.invalidateQueries({
+                queryKey: ["api", `/api/users/${currentUser.id}/liked-posts`],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["api", `/api/users/${currentUser.id}/saved-posts`],
+            });
+        }
+    }
+
+    // Owner delete: DELETE /api/posts/{id}
     async function handleDelete() {
         if (!currentUser || deleting) return;
 
@@ -141,30 +172,49 @@ export default function PostCard({
                 method: "DELETE",
             });
 
-            queryClient.invalidateQueries({
-                queryKey: ["api", "/api/feed/global"],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["api", "/api/feed/recommendations"],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["api", "/api/feed/personal"],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["api", `/api/users/${currentUser.id}/posts`],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["api", `/api/users/${currentUser.id}/liked-posts`],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["api", `/api/users/${currentUser.id}/saved-posts`],
-            });
+            invalidatePostLists();
 
             if (isFullView) {
                 router.replace("/");
             }
         } finally {
             setDeleting(false);
+        }
+    }
+
+    // Admin delete (someone else's post): DELETE /api/admin/posts/{id}
+    async function handleAdminDelete() {
+        if (!isAdmin || deleting) return;
+
+        setDeleting(true);
+        try {
+            await apiFetch(`/api/admin/posts/${post.id}`, {
+                method: "DELETE",
+            });
+
+            invalidatePostLists();
+
+            if (isFullView) {
+                router.replace("/");
+            }
+        } finally {
+            setDeleting(false);
+        }
+    }
+
+    // Admin restore: PUT /api/admin/posts/{id}/restore
+    async function handleAdminRestore() {
+        if (!isAdmin || restoring) return;
+
+        setRestoring(true);
+        try {
+            await apiFetch(`/api/admin/posts/${post.id}/restore`, {
+                method: "PUT",
+            });
+
+            invalidatePostLists();
+        } finally {
+            setRestoring(false);
         }
     }
 
@@ -195,6 +245,12 @@ export default function PostCard({
                             Edited
                         </span>
                     )}
+
+                    {post.isDeleted && (
+                        <span className="rounded-full border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-xs text-destructive">
+                            Deleted
+                        </span>
+                    )}
                 </div>
 
                 <div className="flex items-center gap-1">
@@ -210,6 +266,7 @@ export default function PostCard({
                                 Edit
                             </Button>
 
+                            {/* Owner delete button */}
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -227,6 +284,44 @@ export default function PostCard({
                                 {deleting ? "Deleting..." : "Delete"}
                             </Button>
                         </>
+                    ) : isAdmin ? (
+                        post.isDeleted ? (
+                            /* Admin restore button */
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="xs"
+                                onClick={handleAdminRestore}
+                                disabled={restoring}
+                                aria-label="Restore post"
+                                className="text-emerald-600 hover:bg-emerald-500/10 hover:text-emerald-600"
+                            >
+                                {restoring ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                    <RotateCcw className="h-3.5 w-3.5" />
+                                )}
+                                {restoring ? "Restoring..." : "Restore"}
+                            </Button>
+                        ) : (
+                            /* Admin delete button (separate from owner delete) */
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="xs"
+                                onClick={handleAdminDelete}
+                                disabled={deleting}
+                                aria-label="Delete post as admin"
+                                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            >
+                                {deleting ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                )}
+                                {deleting ? "Deleting..." : "Delete"}
+                            </Button>
+                        )
                     ) : (
                         <ReportButton
                             endpoint={`/api/posts/${post.id}/report`}

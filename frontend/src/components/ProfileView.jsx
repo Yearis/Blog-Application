@@ -19,11 +19,17 @@ import {
     UserCheck,
     Bell,
     BellOff,
+    Ban,
+    ShieldCheck,
+    RotateCcw,
+    EyeOff,
+    Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ReportButton from "@/src/components/buttons/ReportButton";
 import PostCard from "@/src/components/cards/PostCard";
 import { formatRelativeTime } from "@/src/lib/formatDate";
+import { isAdminUser } from "@/src/lib/roles";
 import { useAuth } from "../context/AuthContext";
 import { apiFetch } from "../lib/api";
 import { useQueryClient } from "@tanstack/react-query";
@@ -51,8 +57,11 @@ export default function ProfileView({
     const [copied, setCopied] = useState(false);
     // Holds temporary optimistic state only while follow/mute requests are in flight
     const [optimisticState, setOptimisticState] = useState(null);
+    const [adminActionLoading, setAdminActionLoading] = useState(false);
 
-    if (!profile || profile.isDeleted) {
+    const isAdmin = isAdminUser(currentUser);
+
+    if (!profile || (profile.isDeleted && !isAdmin)) {
         return (
             <section className="mx-auto flex w-full max-w-3xl flex-col items-center justify-center px-4 py-20 text-center">
                 <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-muted text-muted-foreground">
@@ -78,6 +87,8 @@ export default function ProfileView({
     }
 
     const isOwner = currentUser?.id === profile.id;
+    const postsVisible = profile.postsVisible !== false;
+    const commentsVisible = profile.commentsVisible !== false;
 
     const isFollowing =
         optimisticState?.isFollowing ?? Boolean(profile.isFollowing);
@@ -164,6 +175,39 @@ export default function ProfileView({
             }),
         );
         router.push("/profile/edit");
+    }
+
+    async function handleBanToggle() {
+        if (!isAdmin || adminActionLoading) return;
+
+        setAdminActionLoading(true);
+        try {
+            const action = profile.isBanned ? "unban" : "ban";
+            await apiFetch(`/api/admin/users/${profile.id}/${action}`, {
+                method: "PUT",
+            });
+            await queryClient.invalidateQueries({
+                queryKey: ["api", `/api/users/${profile.id}`],
+            });
+        } finally {
+            setAdminActionLoading(false);
+        }
+    }
+
+    async function handleRestoreUser() {
+        if (!isAdmin || adminActionLoading) return;
+
+        setAdminActionLoading(true);
+        try {
+            await apiFetch(`/api/admin/users/${profile.id}/restore`, {
+                method: "PUT",
+            });
+            await queryClient.invalidateQueries({
+                queryKey: ["api", `/api/users/${profile.id}`],
+            });
+        } finally {
+            setAdminActionLoading(false);
+        }
     }
 
     const mostLikedPost =
@@ -335,6 +379,54 @@ export default function ProfileView({
                                     size="sm"
                                     className="rounded-full px-3"
                                 />
+
+                                {isAdmin && (
+                                    <>
+                                        {profile.isDeleted && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={handleRestoreUser}
+                                                disabled={adminActionLoading}
+                                                className="rounded-full border-emerald-500/40 px-3 text-emerald-600 hover:bg-emerald-500/10 hover:text-emerald-600"
+                                            >
+                                                {adminActionLoading ? (
+                                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                                ) : (
+                                                    <RotateCcw className="h-4 w-4" />
+                                                )}
+                                                <span>Restore</span>
+                                            </Button>
+                                        )}
+
+                                        <Button
+                                            type="button"
+                                            variant={
+                                                profile.isBanned
+                                                    ? "outline"
+                                                    : "destructive"
+                                            }
+                                            size="sm"
+                                            onClick={handleBanToggle}
+                                            disabled={adminActionLoading}
+                                            className="rounded-full px-3"
+                                        >
+                                            {adminActionLoading ? (
+                                                <Loader2 className="h-4 w-4 animate-spin" />
+                                            ) : profile.isBanned ? (
+                                                <ShieldCheck className="h-4 w-4" />
+                                            ) : (
+                                                <Ban className="h-4 w-4" />
+                                            )}
+                                            <span>
+                                                {profile.isBanned
+                                                    ? "Unban"
+                                                    : "Ban"}
+                                            </span>
+                                        </Button>
+                                    </>
+                                )}
                             </>
                         )}
 
@@ -394,35 +486,51 @@ export default function ProfileView({
             {/* Tab Content */}
             {activeTab === "posts" && (
                 <div className="flex flex-col gap-4">
-                    {posts.length === 0 ? (
-                        <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                            No posts yet.
-                        </p>
+                    {!postsVisible && !isOwner && !isAdmin ? (
+                        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+                            <EyeOff className="mb-2 h-5 w-5" />
+                            <span>This user has hidden their posts.</span>
+                        </div>
                     ) : (
                         <>
-                            {posts.map((post) => (
-                                <PostCard
-                                    key={post.id}
-                                    post={post}
-                                    currentUser={currentUser}
-                                    isFullView={false}
-                                />
-                            ))}
+                            {!postsVisible && (isOwner || isAdmin) && (
+                                <p className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-secondary/60 px-3 py-1 text-xs text-muted-foreground">
+                                    <EyeOff className="h-3.5 w-3.5" />
+                                    Hidden from public
+                                </p>
+                            )}
 
-                            {hasMorePosts && onLoadMorePosts && (
-                                <div className="flex justify-center pt-2">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        onClick={onLoadMorePosts}
-                                        disabled={postsLoadingMore}
-                                        className="rounded-full px-6"
-                                    >
-                                        {postsLoadingMore
-                                            ? "Loading..."
-                                            : "Load more"}
-                                    </Button>
-                                </div>
+                            {posts.length === 0 ? (
+                                <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+                                    No posts yet.
+                                </p>
+                            ) : (
+                                <>
+                                    {posts.map((post) => (
+                                        <PostCard
+                                            key={post.id}
+                                            post={post}
+                                            currentUser={currentUser}
+                                            isFullView={false}
+                                        />
+                                    ))}
+
+                                    {hasMorePosts && onLoadMorePosts && (
+                                        <div className="flex justify-center pt-2">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={onLoadMorePosts}
+                                                disabled={postsLoadingMore}
+                                                className="rounded-full px-6"
+                                            >
+                                                {postsLoadingMore
+                                                    ? "Loading..."
+                                                    : "Load more"}
+                                            </Button>
+                                        </div>
+                                    )}
+                                </>
                             )}
                         </>
                     )}
@@ -431,50 +539,66 @@ export default function ProfileView({
 
             {activeTab === "comments" && (
                 <div className="flex flex-col gap-3">
-                    {comments.length === 0 ? (
-                        <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                            No comments yet.
-                        </p>
+                    {!commentsVisible && !isOwner && !isAdmin ? (
+                        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+                            <EyeOff className="mb-2 h-5 w-5" />
+                            <span>This user has hidden their comments.</span>
+                        </div>
                     ) : (
                         <>
-                            {comments.map((comment) => (
-                                <Link
-                                    key={comment.id}
-                                    href={`/post/${comment.postId}#comments`}
-                                    className="rounded-xl border border-border bg-card p-4 shadow-sm transition-colors hover:bg-muted/40"
-                                >
-                                    <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                                        <span>
-                                            Commented{" "}
-                                            {formatRelativeTime(
-                                                comment.createdDate,
-                                            )}
-                                        </span>
-                                        <span className="inline-flex items-center gap-1">
-                                            <ArrowBigUp className="h-3.5 w-3.5" />
-                                            {comment.likes}
-                                        </span>
-                                    </div>
-                                    <p className="line-clamp-3 whitespace-pre-line text-sm text-foreground/90">
-                                        {comment.body}
-                                    </p>
-                                </Link>
-                            ))}
+                            {!commentsVisible && (isOwner || isAdmin) && (
+                                <p className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-secondary/60 px-3 py-1 text-xs text-muted-foreground">
+                                    <EyeOff className="h-3.5 w-3.5" />
+                                    Hidden from public
+                                </p>
+                            )}
 
-                            {hasMoreComments && onLoadMoreComments && (
-                                <div className="flex justify-center pt-2">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        onClick={onLoadMoreComments}
-                                        disabled={commentsLoadingMore}
-                                        className="rounded-full px-6"
-                                    >
-                                        {commentsLoadingMore
-                                            ? "Loading..."
-                                            : "Load more"}
-                                    </Button>
-                                </div>
+                            {comments.length === 0 ? (
+                                <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+                                    No comments yet.
+                                </p>
+                            ) : (
+                                <>
+                                    {comments.map((comment) => (
+                                        <Link
+                                            key={comment.id}
+                                            href={`/post/${comment.postId}#comments`}
+                                            className="rounded-xl border border-border bg-card p-4 shadow-sm transition-colors hover:bg-muted/40"
+                                        >
+                                            <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                                                <span>
+                                                    Commented{" "}
+                                                    {formatRelativeTime(
+                                                        comment.createdDate,
+                                                    )}
+                                                </span>
+                                                <span className="inline-flex items-center gap-1">
+                                                    <ArrowBigUp className="h-3.5 w-3.5" />
+                                                    {comment.likes}
+                                                </span>
+                                            </div>
+                                            <p className="line-clamp-3 whitespace-pre-line text-sm text-foreground/90">
+                                                {comment.body}
+                                            </p>
+                                        </Link>
+                                    ))}
+
+                                    {hasMoreComments && onLoadMoreComments && (
+                                        <div className="flex justify-center pt-2">
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={onLoadMoreComments}
+                                                disabled={commentsLoadingMore}
+                                                className="rounded-full px-6"
+                                            >
+                                                {commentsLoadingMore
+                                                    ? "Loading..."
+                                                    : "Load more"}
+                                            </Button>
+                                        </div>
+                                    )}
+                                </>
                             )}
                         </>
                     )}

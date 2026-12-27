@@ -26,4 +26,10 @@ public class UserProfileResponse {
 
     private boolean postsVisible;
     private boolean commentsVisible;
+
+    @JsonProperty("isBanned")
+    private boolean isBanned;
+
+    @JsonProperty("isDeleted")
+    private boolean isDeleted;
 }

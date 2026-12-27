@@ -24,6 +24,9 @@ public class PostResponse {
     @JsonProperty("isSaved")
     private boolean isSaved;
 
+    @JsonProperty("isDeleted")
+    private boolean isDeleted;
+
     // We flatten the User object here.
     // Instead of returning the whole User entity (security risk),
     // we just return what the UI needs to display.
