@@ -2,8 +2,10 @@ import "@/src/globals.css";
 
 import { Inter } from "next/font/google";
 import NavBar from "@/src/components/bars/NavBar";
+import MobileNavBar from "@/src/components/bars/MobileNavBar";
 import BannedBanner from "@/src/components/bars/BannedBanner";
 import SideBar from "@/src/components/bars/SideBar";
+import MobileBottomBar from "@/src/components/bars/MobileBottomBar";
 import QueryProvider from "@/src/components/providers/QueryProvider";
 import NotificationProvider from "@/src/components/providers/NotificationProvider";
 import { AuthProvider } from "../context/AuthContext";
@@ -15,12 +17,18 @@ const inter = Inter({
 });
 
 export const metadata = {
+    metadataBase: new URL(
+        (
+            process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
+        ).replace(/\/+$/, ""),
+    ),
     title: {
         default: "NeXus",
         template: "%s | NeXus",
     },
     description:
         "A community blogging platform for sharing posts, discussions, and ideas.",
+    keywords: ["blog", "community", "discussions", "articles", "NeXus"],
     icons: {
         icon: "/icon.svg",
         shortcut: "/icon.svg",
@@ -32,6 +40,12 @@ export const metadata = {
             "A community blogging platform for sharing posts, discussions, and ideas.",
         siteName: "NeXus",
         type: "website",
+    },
+    twitter: {
+        card: "summary",
+        title: "NeXus",
+        description:
+            "A community blogging platform for sharing posts, discussions, and ideas.",
     },
 };
 
@@ -50,15 +64,17 @@ export default function RootLayout({ children }) {
                     <AuthProvider>
                         <NotificationProvider>
                             <NavBar />
+                            <MobileNavBar />
                             <BannedBanner />
 
                             <div className="flex min-h-[calc(100vh-3.5rem)] w-full">
                                 <SideBar />
 
-                                <main className="min-w-0 flex-1 pb-10">
+                                <main className="min-w-0 flex-1 pb-20 md:pb-10">
                                     {children}
                                 </main>
                             </div>
+                            <MobileBottomBar />
                         </NotificationProvider>
                     </AuthProvider>
                 </QueryProvider>
