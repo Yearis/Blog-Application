@@ -69,32 +69,30 @@ export default function LikedPage() {
                 </p>
             </div>
 
-            <div className="flex border-b border-border">
-                <Button
+            <div className="inline-flex w-fit items-center gap-1 rounded-xl border border-border/70 bg-secondary/50 p-1">
+                <button
                     type="button"
-                    variant="ghost"
                     onClick={() => setActiveTab("posts")}
-                    className={`rounded-none border-b-2 px-5 py-2.5 text-sm font-medium ${
+                    className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150 ${
                         activeTab === "posts"
-                            ? "border-primary text-foreground"
-                            : "border-transparent text-muted-foreground hover:text-foreground"
+                            ? "bg-card text-foreground shadow-sm"
+                            : "text-muted-foreground hover:text-foreground"
                     }`}
                 >
                     Posts
-                </Button>
+                </button>
 
-                <Button
+                <button
                     type="button"
-                    variant="ghost"
                     onClick={() => setActiveTab("comments")}
-                    className={`rounded-none border-b-2 px-5 py-2.5 text-sm font-medium ${
+                    className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150 ${
                         activeTab === "comments"
-                            ? "border-primary text-foreground"
-                            : "border-transparent text-muted-foreground hover:text-foreground"
+                            ? "bg-card text-foreground shadow-sm"
+                            : "text-muted-foreground hover:text-foreground"
                     }`}
                 >
                     Comments
-                </Button>
+                </button>
             </div>
 
             {error && (

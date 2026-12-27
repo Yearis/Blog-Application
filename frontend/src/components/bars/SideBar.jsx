@@ -32,19 +32,24 @@ export default function SideBar() {
 
     return (
         <aside
-            className={`sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 border-r border-border px-2 py-3 transition-all md:block ${
-                collapsed ? "w-14" : "w-fit"
+            className={`sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 border-r border-border/80 bg-sidebar px-2.5 py-3 transition-all duration-200 ease-out md:block ${
+                collapsed ? "w-14" : "w-48"
             }`}
         >
             <div
-                className={`mb-2 flex ${collapsed ? "justify-center" : "justify-end"}`}
+                className={`mb-2.5 flex items-center ${collapsed ? "justify-center" : "justify-between px-1"}`}
             >
+                {!collapsed && (
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        Menu
+                    </span>
+                )}
                 <button
                     type="button"
                     onClick={() => setCollapsed((prev) => !prev)}
                     aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
                     title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                 >
                     {collapsed ? (
                         <PanelLeftOpen className="h-4 w-4" />
@@ -64,14 +69,14 @@ export default function SideBar() {
                             key={item.href}
                             href={item.href}
                             title={collapsed ? item.label : undefined}
-                            className={`flex items-center whitespace-nowrap rounded-lg py-2 text-sm font-medium transition-colors ${
+                            className={`flex items-center whitespace-nowrap rounded-lg py-2 text-sm font-medium transition-all duration-150 ${
                                 collapsed
                                     ? "justify-center px-2"
-                                    : "gap-2.5 px-2.5"
+                                    : "gap-3 px-3"
                             } ${
                                 isActive
-                                    ? "bg-secondary text-foreground"
-                                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                    ? "bg-sidebar-accent text-sidebar-foreground shadow-xs"
+                                    : "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"
                             }`}
                         >
                             <Icon className="h-4 w-4 shrink-0" />
@@ -81,20 +86,24 @@ export default function SideBar() {
                 })}
 
                 {isAdmin && (
-                    <Link
-                        href="/admin"
-                        title={collapsed ? "Admin" : undefined}
-                        className={`mt-2 flex items-center whitespace-nowrap rounded-lg border-t border-border py-2 pt-3 text-sm font-medium transition-colors ${
-                            collapsed ? "justify-center px-2" : "gap-2.5 px-2.5"
-                        } ${
-                            pathname.startsWith("/admin")
-                                ? "bg-secondary text-foreground"
-                                : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                        }`}
-                    >
-                        <Shield className="h-4 w-4 shrink-0" />
-                        {!collapsed && <span>Admin</span>}
-                    </Link>
+                    <div className="mt-3 border-t border-border/70 pt-3">
+                        <Link
+                            href="/admin"
+                            title={collapsed ? "Admin" : undefined}
+                            className={`flex items-center whitespace-nowrap rounded-lg py-2 text-sm font-medium transition-all duration-150 ${
+                                collapsed
+                                    ? "justify-center px-2"
+                                    : "gap-3 px-3"
+                            } ${
+                                pathname.startsWith("/admin")
+                                    ? "bg-sidebar-accent text-sidebar-foreground shadow-xs"
+                                    : "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"
+                            }`}
+                        >
+                            <Shield className="h-4 w-4 shrink-0" />
+                            {!collapsed && <span>Admin</span>}
+                        </Link>
+                    </div>
                 )}
             </nav>
         </aside>

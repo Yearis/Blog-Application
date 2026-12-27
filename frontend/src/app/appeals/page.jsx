@@ -81,14 +81,14 @@ function NoticesContent() {
                 </h1>
             </div>
 
-            <div className="flex gap-2 border-b border-border pb-2">
+            <div className="inline-flex w-fit items-center gap-1 rounded-xl border border-border/70 bg-secondary/50 p-1">
                 <button
                     type="button"
                     onClick={() => setActiveTab("notices")}
-                    className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                    className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150 ${
                         activeTab === "notices"
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                            ? "bg-card text-foreground shadow-sm"
+                            : "text-muted-foreground hover:text-foreground"
                     }`}
                 >
                     Admin notices
@@ -96,10 +96,10 @@ function NoticesContent() {
                 <button
                     type="button"
                     onClick={() => setActiveTab("appeals")}
-                    className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                    className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150 ${
                         activeTab === "appeals"
-                            ? "bg-primary text-primary-foreground"
-                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                            ? "bg-card text-foreground shadow-sm"
+                            : "text-muted-foreground hover:text-foreground"
                     }`}
                 >
                     Past appeals

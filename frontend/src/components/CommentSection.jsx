@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import CommentForm from "@/src/components/forms/CommentForm";
 import CommentCard from "@/src/components/cards/CommentCard";
+import SelectDropdown from "@/src/components/SelectDropdown";
 import Spinner from "@/src/components/Spinner";
 import { useAuth } from "@/src/context/AuthContext";
 import { apiFetch } from "@/src/lib/api";
@@ -65,18 +66,16 @@ export default function CommentSection({ postId }) {
                     Comments ({comments.length})
                 </h2>
 
-                <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                    Sort by
-                    <select
-                        value={sortBy}
-                        onChange={(e) => setSortBy(e.target.value)}
-                        className="rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground"
-                    >
-                        <option value="default">Best</option>
-                        <option value="bylikes">Most liked</option>
-                        <option value="time">Newest</option>
-                    </select>
-                </label>
+                <SelectDropdown
+                    label="Sort"
+                    value={sortBy}
+                    onChange={setSortBy}
+                    options={[
+                        { value: "default", label: "Best" },
+                        { value: "bylikes", label: "Most liked" },
+                        { value: "time", label: "Newest" },
+                    ]}
+                />
             </div>
 
             {error && (

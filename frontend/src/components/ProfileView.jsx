@@ -473,24 +473,23 @@ export default function ProfileView({
             </div>
 
             {/* Horizontal Tab Bar */}
-            <div className="flex border-b border-border">
+            <div className="inline-flex w-fit items-center gap-1 rounded-xl border border-border/70 bg-secondary/50 p-1">
                 {tabs.map((tab) => {
                     const isActive = activeTab === tab.id;
 
                     return (
-                        <Button
+                        <button
                             key={tab.id}
                             type="button"
-                            variant="ghost"
                             onClick={() => setActiveTab(tab.id)}
-                            className={`rounded-none border-b-2 px-5 py-2.5 text-sm font-medium ${
+                            className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150 ${
                                 isActive
-                                    ? "border-primary text-foreground"
-                                    : "border-transparent text-muted-foreground hover:text-foreground"
+                                    ? "bg-card text-foreground shadow-sm"
+                                    : "text-muted-foreground hover:text-foreground"
                             }`}
                         >
                             {tab.label}
-                        </Button>
+                        </button>
                     );
                 })}
             </div>

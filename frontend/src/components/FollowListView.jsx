@@ -55,32 +55,30 @@ export default function FollowListView({
             </div>
 
             {/* Horizontal tabs: Followers | Following */}
-            <div className="flex border-b border-border">
-                <Button
+            <div className="inline-flex w-fit items-center gap-1 rounded-xl border border-border/70 bg-secondary/50 p-1">
+                <button
                     type="button"
-                    variant="ghost"
                     onClick={() => setActiveTab("followers")}
-                    className={`rounded-none border-b-2 px-5 py-2.5 text-sm font-medium ${
+                    className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150 ${
                         activeTab === "followers"
-                            ? "border-primary text-foreground"
-                            : "border-transparent text-muted-foreground hover:text-foreground"
+                            ? "bg-card text-foreground shadow-sm"
+                            : "text-muted-foreground hover:text-foreground"
                     }`}
                 >
                     Followers
-                </Button>
+                </button>
 
-                <Button
+                <button
                     type="button"
-                    variant="ghost"
                     onClick={() => setActiveTab("following")}
-                    className={`rounded-none border-b-2 px-5 py-2.5 text-sm font-medium ${
+                    className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150 ${
                         activeTab === "following"
-                            ? "border-primary text-foreground"
-                            : "border-transparent text-muted-foreground hover:text-foreground"
+                            ? "bg-card text-foreground shadow-sm"
+                            : "text-muted-foreground hover:text-foreground"
                     }`}
                 >
                     Following
-                </Button>
+                </button>
             </div>
 
             {error && (

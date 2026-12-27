@@ -15,14 +15,17 @@ export default function NavBar() {
     const { notifications, hasUnread } = useNotif();
 
     return (
-        <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80">
-            <nav className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-4">
-                {/* Logo */}
+        <header className="sticky top-0 z-40 border-b border-border/80 bg-card/85 shadow-[0_1px_3px_rgba(0,0,0,0.04)] backdrop-blur-md transition-colors duration-200">
+            <nav className="flex h-14 w-full items-center justify-between gap-4 px-4">
+                {/* Brand wordmark */}
                 <Link
                     href="/"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
+                    className="group flex shrink-0 items-center gap-1.5 rounded-lg px-1.5 py-1 transition-opacity duration-150 hover:opacity-85"
                 >
-                    X
+                    <span className="text-xl font-bold tracking-[0.03em] text-foreground">
+                        NeXus
+                    </span>
+                    <span className="h-1.5 w-1.5 rounded-full bg-blue-500 transition-transform duration-200 group-hover:scale-125" />
                 </Link>
 
                 {/* Center search */}
@@ -31,12 +34,12 @@ export default function NavBar() {
                 </div>
 
                 {/* Right actions */}
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex shrink-0 items-center gap-3.5">
                     <Link
                         href="/post/create"
-                        className="inline-flex h-8 items-center gap-1.5 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                        className="inline-flex h-8.5 items-center gap-1.5 rounded-full border border-border bg-secondary/70 px-3.5 text-sm font-medium text-foreground shadow-xs transition-all duration-150 hover:border-foreground/25 hover:bg-secondary active:scale-[0.97]"
                     >
-                        <Plus className="h-4 w-4" />
+                        <Plus className="h-4 w-4 stroke-[2.2]" />
                         <span className="hidden sm:inline">Create Post</span>
                     </Link>
 

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Loader2, Search, UserCog } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import SelectDropdown from "@/src/components/SelectDropdown";
 import Spinner from "@/src/components/Spinner";
 import { useAuth } from "@/src/context/AuthContext";
 import { apiFetch } from "@/src/lib/api";
@@ -217,29 +218,19 @@ export default function AdminRolesPage() {
                                 </div>
 
                                 <div className="flex shrink-0 items-center gap-2">
-                                    <select
+                                    <SelectDropdown
                                         value={
                                             selectedRoles[user.id] ??
                                             "ROLE_USER"
                                         }
-                                        onChange={(e) =>
+                                        onChange={(nextRole) =>
                                             setSelectedRoles((prev) => ({
                                                 ...prev,
-                                                [user.id]: e.target.value,
+                                                [user.id]: nextRole,
                                             }))
                                         }
-                                        aria-label={`Select role for ${user.username}`}
-                                        className="h-9 rounded-full border border-border bg-background px-3 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                                    >
-                                        {roleOptions.map((opt) => (
-                                            <option
-                                                key={opt.value}
-                                                value={opt.value}
-                                            >
-                                                {opt.label}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        options={roleOptions}
+                                    />
 
                                     <Button
                                         type="button"

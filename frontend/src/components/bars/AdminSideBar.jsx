@@ -26,8 +26,8 @@ export default function AdminSideBar() {
     const pathname = usePathname();
 
     return (
-        <aside className="border-b border-border bg-card/40 px-3 py-3 md:sticky md:top-14 md:h-[calc(100vh-3.5rem)] md:w-52 md:shrink-0 md:border-b-0 md:border-r md:py-4">
-            <p className="mb-2 hidden px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground md:block">
+        <aside className="border-b border-border/80 bg-sidebar/75 px-3 py-3 md:sticky md:top-14 md:h-[calc(100vh-3.5rem)] md:w-52 md:shrink-0 md:border-b-0 md:border-r md:py-4">
+            <p className="mb-2 hidden px-2.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground md:block">
                 Admin Panel
             </p>
             <nav className="flex gap-1 overflow-x-auto md:flex-col">
@@ -41,10 +41,10 @@ export default function AdminSideBar() {
                         <Link
                             key={item.href}
                             href={item.href}
-                            className={`flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                            className={`flex shrink-0 items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-all duration-150 ${
                                 isActive
-                                    ? "bg-secondary text-foreground"
-                                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                    ? "bg-sidebar-accent text-sidebar-foreground shadow-xs"
+                                    : "text-muted-foreground hover:bg-sidebar-accent/70 hover:text-sidebar-foreground"
                             }`}
                         >
                             <Icon className="h-4 w-4 shrink-0" />

@@ -1,5 +1,6 @@
 import "@/src/globals.css";
 
+import { Inter } from "next/font/google";
 import NavBar from "@/src/components/bars/NavBar";
 import BannedBanner from "@/src/components/bars/BannedBanner";
 import SideBar from "@/src/components/bars/SideBar";
@@ -7,9 +8,15 @@ import QueryProvider from "@/src/components/providers/QueryProvider";
 import NotificationProvider from "@/src/components/providers/NotificationProvider";
 import { AuthProvider } from "../context/AuthContext";
 
+const inter = Inter({
+    subsets: ["latin"],
+    variable: "--font-inter",
+    display: "swap",
+});
+
 export default function RootLayout({ children }) {
     return (
-        <html lang="en" suppressHydrationWarning>
+        <html lang="en" className={inter.variable} suppressHydrationWarning>
             <head>
                 <script
                     dangerouslySetInnerHTML={{
@@ -17,17 +24,17 @@ export default function RootLayout({ children }) {
                     }}
                 />
             </head>
-            <body className="min-h-screen bg-background text-foreground antialiased">
+            <body className="min-h-screen bg-background font-sans text-foreground antialiased transition-colors duration-200">
                 <QueryProvider>
                     <AuthProvider>
                         <NotificationProvider>
                             <NavBar />
                             <BannedBanner />
 
-                            <div className="flex w-full">
+                            <div className="flex min-h-[calc(100vh-3.5rem)] w-full">
                                 <SideBar />
 
-                                <main className="min-w-0 flex-1">
+                                <main className="min-w-0 flex-1 pb-10">
                                     {children}
                                 </main>
                             </div>

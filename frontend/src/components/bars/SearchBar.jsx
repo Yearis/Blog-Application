@@ -59,7 +59,7 @@ export default function SearchBar() {
             <input
                 value={query}
                 onChange={handleChange}
-                placeholder="Search X"
+                placeholder="Search posts and people..."
                 className="h-9 w-full rounded-full border border-border bg-secondary/50 pl-9 pr-11 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:border-ring focus:bg-background focus:outline-none focus:ring-2 focus:ring-ring/30"
             />
 

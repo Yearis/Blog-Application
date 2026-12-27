@@ -6,6 +6,7 @@ import Link from "next/link";
 import { UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PostCard from "@/src/components/cards/PostCard";
+import SelectDropdown from "@/src/components/SelectDropdown";
 import Spinner from "@/src/components/Spinner";
 import { useAuth } from "@/src/context/AuthContext";
 import { useApiData } from "@/src/hooks/useApiData";
@@ -89,57 +90,43 @@ function SearchResultsContent() {
                 </p>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border">
-                <div className="flex">
-                    <Button
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="inline-flex items-center gap-1 rounded-xl border border-border/70 bg-secondary/50 p-1">
+                    <button
                         type="button"
-                        variant="ghost"
                         onClick={() => setActiveTab("posts")}
-                        className={`rounded-none border-b-2 px-5 py-2.5 text-sm font-medium ${
+                        className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150 ${
                             activeTab === "posts"
-                                ? "border-primary text-foreground"
-                                : "border-transparent text-muted-foreground hover:text-foreground"
+                                ? "bg-card text-foreground shadow-sm"
+                                : "text-muted-foreground hover:text-foreground"
                         }`}
                     >
                         Posts
-                    </Button>
-                    <Button
+                    </button>
+                    <button
                         type="button"
-                        variant="ghost"
                         onClick={() => setActiveTab("users")}
-                        className={`rounded-none border-b-2 px-5 py-2.5 text-sm font-medium ${
+                        className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150 ${
                             activeTab === "users"
-                                ? "border-primary text-foreground"
-                                : "border-transparent text-muted-foreground hover:text-foreground"
+                                ? "bg-card text-foreground shadow-sm"
+                                : "text-muted-foreground hover:text-foreground"
                         }`}
                     >
                         Users
-                    </Button>
+                    </button>
                 </div>
 
                 {activeTab === "posts" && (
-                    <div className="flex items-center gap-1.5 pb-1.5">
-                        {[
+                    <SelectDropdown
+                        label="Sort"
+                        value={sortBy}
+                        onChange={setSortBy}
+                        options={[
                             { value: "latest", label: "Latest" },
                             { value: "likes", label: "Most liked" },
                             { value: "relevance", label: "Most relevant" },
-                        ].map((option) => (
-                            <Button
-                                key={option.value}
-                                type="button"
-                                variant={
-                                    sortBy === option.value
-                                        ? "default"
-                                        : "outline"
-                                }
-                                size="xs"
-                                onClick={() => setSortBy(option.value)}
-                                className="rounded-full px-3"
-                            >
-                                {option.label}
-                            </Button>
-                        ))}
-                    </div>
+                        ]}
+                    />
                 )}
             </div>
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Flag, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import SelectDropdown from "@/src/components/SelectDropdown";
 import Spinner from "@/src/components/Spinner";
 import { useApiData } from "@/src/hooks/useApiData";
 import { apiFetch } from "@/src/lib/api";
@@ -17,9 +18,9 @@ const REPORT_TABS = [
 ];
 
 const STATUS_FILTERS = [
-    { id: "unresolved", label: "Unresolved" },
-    { id: "resolved", label: "Resolved" },
-    { id: "all", label: "All" },
+    { value: "unresolved", label: "Unresolved" },
+    { value: "resolved", label: "Resolved" },
+    { value: "all", label: "All" },
 ];
 
 export default function AdminReportsPage() {
@@ -95,8 +96,8 @@ export default function AdminReportsPage() {
                 </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-2">
-                <div className="flex gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="inline-flex items-center gap-1 rounded-xl border border-border/70 bg-secondary/50 p-1">
                     {REPORT_TABS.map((tab) => (
                         <button
                             key={tab.id}
@@ -105,10 +106,10 @@ export default function AdminReportsPage() {
                                 setActiveTab(tab.id);
                                 setActionError("");
                             }}
-                            className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                            className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150 ${
                                 activeTab === tab.id
-                                    ? "bg-primary text-primary-foreground"
-                                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                    ? "bg-card text-foreground shadow-sm"
+                                    : "text-muted-foreground hover:text-foreground"
                             }`}
                         >
                             {tab.label}
@@ -117,47 +118,22 @@ export default function AdminReportsPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                    <div className="flex items-center gap-1 rounded-full border border-border bg-secondary/40 p-0.5 text-xs">
-                        {STATUS_FILTERS.map((filter) => (
-                            <button
-                                key={filter.id}
-                                type="button"
-                                onClick={() => setStatusFilter(filter.id)}
-                                className={`rounded-full px-3 py-1 font-medium transition-colors ${
-                                    statusFilter === filter.id
-                                        ? "bg-background text-foreground shadow-sm"
-                                        : "text-muted-foreground hover:text-foreground"
-                                }`}
-                            >
-                                {filter.label}
-                            </button>
-                        ))}
-                    </div>
+                    <SelectDropdown
+                        label="Status"
+                        value={statusFilter}
+                        onChange={setStatusFilter}
+                        options={STATUS_FILTERS}
+                    />
 
-                    <div className="flex items-center gap-1 rounded-full border border-border bg-secondary/40 p-0.5 text-xs">
-                        <button
-                            type="button"
-                            onClick={() => setSortBy("count")}
-                            className={`rounded-full px-3 py-1 font-medium transition-colors ${
-                                sortBy === "count"
-                                    ? "bg-background text-foreground shadow-sm"
-                                    : "text-muted-foreground hover:text-foreground"
-                            }`}
-                        >
-                            Most reported
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setSortBy("latest")}
-                            className={`rounded-full px-3 py-1 font-medium transition-colors ${
-                                sortBy === "latest"
-                                    ? "bg-background text-foreground shadow-sm"
-                                    : "text-muted-foreground hover:text-foreground"
-                            }`}
-                        >
-                            Latest
-                        </button>
-                    </div>
+                    <SelectDropdown
+                        label="Sort"
+                        value={sortBy}
+                        onChange={setSortBy}
+                        options={[
+                            { value: "count", label: "Most reported" },
+                            { value: "latest", label: "Latest" },
+                        ]}
+                    />
                 </div>
             </div>
 

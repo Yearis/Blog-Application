@@ -61,7 +61,7 @@ export default function LoginPage() {
                         Welcome back
                     </h1>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Log in to your X account.
+                        Log in to your NeXus account.
                     </p>
                 </div>
 

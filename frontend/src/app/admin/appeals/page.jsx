@@ -114,16 +114,16 @@ export default function AdminAppealsPage() {
                 </div>
             </div>
 
-            <div className="flex flex-wrap gap-2 border-b border-border pb-2">
+            <div className="inline-flex w-fit flex-wrap items-center gap-1 rounded-xl border border-border/70 bg-secondary/50 p-1">
                 {STATUS_TABS.map((tab) => (
                     <button
                         key={tab.id}
                         type="button"
                         onClick={() => setStatusFilter(tab.id)}
-                        className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                        className={`rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150 ${
                             statusFilter === tab.id
-                                ? "bg-primary text-primary-foreground"
-                                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                ? "bg-card text-foreground shadow-sm"
+                                : "text-muted-foreground hover:text-foreground"
                         }`}
                     >
                         {tab.label}
