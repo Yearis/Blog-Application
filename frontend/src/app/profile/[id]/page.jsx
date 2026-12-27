@@ -2,6 +2,7 @@
 
 import { use } from "react";
 import ProfileView from "@/src/components/ProfileView";
+import Spinner from "@/src/components/Spinner";
 import { useApiData } from "@/src/hooks/useApiData";
 import { useInfiniteApiData } from "@/src/hooks/useInfiniteApiData";
 
@@ -33,11 +34,7 @@ export default function UserProfilePage({ params }) {
     });
 
     if (profileLoading) {
-        return (
-            <p className="py-16 text-center text-sm text-muted-foreground">
-                Loading profile...
-            </p>
-        );
+        return <Spinner label="Loading profile..." className="py-16" />;
     }
 
     if (profileError && !profile) {

@@ -1,6 +1,7 @@
 "use client";
 
 import PostForm from "@/src/components/forms/PostForm";
+import Spinner from "@/src/components/Spinner";
 
 import { use } from "react";
 import { useApiData } from "@/src/hooks/useApiData";
@@ -11,7 +12,7 @@ export default function PostEdit({ params }) {
     const { data: post, loading, error } = useApiData(`/api/posts/${id}`);
 
     if (loading) {
-        return <p>Loading post...</p>;
+        return <Spinner label="Loading post..." className="py-16" />;
     }
 
     if (error) {

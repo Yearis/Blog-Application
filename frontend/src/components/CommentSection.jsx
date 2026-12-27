@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import CommentForm from "@/src/components/forms/CommentForm";
 import CommentCard from "@/src/components/cards/CommentCard";
+import Spinner from "@/src/components/Spinner";
 import { useAuth } from "@/src/context/AuthContext";
 import { apiFetch } from "@/src/lib/api";
 import { useInfiniteApiData } from "@/src/hooks/useInfiniteApiData";
@@ -83,9 +84,7 @@ export default function CommentSection({ postId }) {
             )}
 
             {loading && (
-                <p className="py-4 text-center text-sm text-muted-foreground">
-                    Loading comments...
-                </p>
+                <Spinner label="Loading comments..." className="py-6" />
             )}
 
             {!loading && !error && comments.length === 0 && (

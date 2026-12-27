@@ -6,6 +6,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import OtpInput from "@/src/components/forms/OtpInput";
+import ConfirmDialog from "@/src/components/dialogs/ConfirmDialog";
+import Spinner from "@/src/components/Spinner";
 import { apiFetch } from "@/src/lib/api";
 import { useAuth } from "@/src/context/AuthContext";
 
@@ -247,11 +249,7 @@ export default function SettingsPage() {
     }
 
     if (authLoading) {
-        return (
-            <p className="py-16 text-center text-sm text-muted-foreground">
-                Loading settings...
-            </p>
-        );
+        return <Spinner label="Loading settings..." className="py-16" />;
     }
 
     if (!currentUser) {
@@ -549,46 +547,28 @@ export default function SettingsPage() {
                     </p>
                 )}
 
-                {!confirmDelete ? (
-                    <div className="mt-4 flex justify-end">
-                        <Button
-                            type="button"
-                            variant="destructive"
-                            onClick={() => setConfirmDelete(true)}
-                            className="rounded-full px-5"
-                        >
-                            Delete account
-                        </Button>
-                    </div>
-                ) : (
-                    <div className="mt-4 rounded-xl border border-destructive/30 bg-destructive/10 p-4">
-                        <p className="text-sm font-medium text-foreground">
-                            Are you sure you want to delete your account?
-                        </p>
-                        <div className="mt-3 flex justify-end gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setConfirmDelete(false)}
-                                disabled={deleting}
-                                className="rounded-full"
-                            >
-                                Cancel
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="destructive"
-                                size="sm"
-                                onClick={handleDeleteAccount}
-                                disabled={deleting}
-                                className="rounded-full"
-                            >
-                                {deleting ? "Deleting..." : "Confirm delete"}
-                            </Button>
-                        </div>
-                    </div>
-                )}
+                <div className="mt-4 flex justify-end">
+                    <Button
+                        type="button"
+                        variant="destructive"
+                        onClick={() => setConfirmDelete(true)}
+                        className="rounded-full px-5"
+                    >
+                        Delete account
+                    </Button>
+                </div>
+
+                <ConfirmDialog
+                    open={confirmDelete}
+                    title="Delete your account?"
+                    description="This will soft-delete your account and immediately log you out of all active sessions."
+                    confirmLabel={deleting ? "Deleting..." : "Confirm delete"}
+                    cancelLabel="Cancel"
+                    destructive={true}
+                    loading={deleting}
+                    onConfirm={handleDeleteAccount}
+                    onCancel={() => setConfirmDelete(false)}
+                />
             </div>
         </section>
     );

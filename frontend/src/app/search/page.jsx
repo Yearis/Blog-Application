@@ -6,6 +6,7 @@ import Link from "next/link";
 import { UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PostCard from "@/src/components/cards/PostCard";
+import Spinner from "@/src/components/Spinner";
 import { useAuth } from "@/src/context/AuthContext";
 import { useApiData } from "@/src/hooks/useApiData";
 import { useInfiniteApiData } from "@/src/hooks/useInfiniteApiData";
@@ -151,11 +152,7 @@ function SearchResultsContent() {
                 </p>
             )}
 
-            {loading && (
-                <p className="py-4 text-center text-sm text-muted-foreground">
-                    Searching...
-                </p>
-            )}
+            {loading && <Spinner label="Searching..." className="py-6" />}
 
             {!loading && activeTab === "posts" && (
                 <div className="flex flex-col gap-4">

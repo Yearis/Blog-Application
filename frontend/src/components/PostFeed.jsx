@@ -1,6 +1,7 @@
 "use client";
 
 import PostCard from "@/src/components/cards/PostCard";
+import Spinner from "@/src/components/Spinner";
 import { Button } from "@/components/ui/button";
 import { useEffect, useRef } from "react";
 
@@ -89,11 +90,7 @@ export default function PostFeed({
                 </div>
             )}
 
-            {loading && (
-                <p className="py-4 text-center text-sm text-muted-foreground">
-                    Loading posts...
-                </p>
-            )}
+            {loading && <Spinner label="Loading posts..." className="py-6" />}
 
             {!loading && hasMore && onLoadMore && (
                 <div className="flex flex-col items-center gap-2 pt-2">

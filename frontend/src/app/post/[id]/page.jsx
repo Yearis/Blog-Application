@@ -2,6 +2,7 @@
 
 import PostCard from "@/src/components/cards/PostCard";
 import CommentSection from "@/src/components/CommentSection";
+import Spinner from "@/src/components/Spinner";
 import { useAuth } from "@/src/context/AuthContext";
 import { useApiData } from "@/src/hooks/useApiData";
 import { use } from "react";
@@ -14,7 +15,7 @@ export default function PostPage({ params }) {
     const { data: post, loading, error } = useApiData(`/api/posts/${id}`);
 
     if (loading) {
-        return <p>Loading post...</p>;
+        return <Spinner label="Loading post..." className="py-16" />;
     }
 
     if (error) {

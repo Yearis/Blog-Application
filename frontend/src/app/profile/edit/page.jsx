@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import ConfirmDialog from "@/src/components/dialogs/ConfirmDialog";
 import { apiFetch } from "@/src/lib/api";
 import { useAuth } from "@/src/context/AuthContext";
 import { useQueryClient } from "@tanstack/react-query";
@@ -225,53 +226,16 @@ export default function EditProfilePage() {
                     </p>
                 )}
 
-                {/* Username change confirmation alert */}
-                {showConfirm && (
-                    <div
-                        role="alertdialog"
-                        aria-labelledby="confirm-username-title"
-                        className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4"
-                    >
-                        <p
-                            id="confirm-username-title"
-                            className="text-sm font-medium text-foreground"
-                        >
-                            Change your username to{" "}
-                            <span className="font-semibold">
-                                {trimmedUsername}
-                            </span>
-                            ?
-                        </p>
-
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            Your new username will be shown across your profile,
-                            posts, and comments.
-                        </p>
-
-                        <div className="mt-3 flex items-center justify-end gap-2">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setShowConfirm(false)}
-                                disabled={submitting}
-                                className="rounded-full"
-                            >
-                                Cancel
-                            </Button>
-
-                            <Button
-                                type="button"
-                                size="sm"
-                                onClick={submitProfileUpdate}
-                                disabled={submitting}
-                                className="rounded-full"
-                            >
-                                {submitting ? "Saving..." : "Okay"}
-                            </Button>
-                        </div>
-                    </div>
-                )}
+                <ConfirmDialog
+                    open={showConfirm}
+                    title={`Change username to "${trimmedUsername}"?`}
+                    description="Your new username will be shown across your profile, posts, and comments."
+                    confirmLabel={submitting ? "Saving..." : "Okay"}
+                    cancelLabel="Cancel"
+                    loading={submitting}
+                    onConfirm={submitProfileUpdate}
+                    onCancel={() => setShowConfirm(false)}
+                />
 
                 <div className="flex items-center justify-end gap-2 pt-1">
                     <Link

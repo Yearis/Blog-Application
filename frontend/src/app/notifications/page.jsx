@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Bell, CheckCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import NotificationCard from "@/src/components/cards/NotificationCard";
+import Spinner from "@/src/components/Spinner";
 import { useAuth } from "@/src/context/AuthContext";
 import { useNotif } from "@/src/components/providers/NotificationProvider";
 import { useInfiniteApiData } from "@/src/hooks/useInfiniteApiData";
@@ -130,9 +131,7 @@ export default function NotificationsPage() {
             )}
 
             {loading && (
-                <p className="py-6 text-center text-sm text-muted-foreground">
-                    Loading notifications...
-                </p>
+                <Spinner label="Loading notifications..." className="py-6" />
             )}
 
             {!loading && sorted.length === 0 && !error && (

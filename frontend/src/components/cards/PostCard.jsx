@@ -13,6 +13,7 @@ import {
     Trash2,
     Check,
     Bookmark,
+    Loader2,
 } from "lucide-react";
 import { formatRelativeTime } from "@/src/lib/formatDate";
 import { apiFetch } from "@/src/lib/api";
@@ -133,7 +134,6 @@ export default function PostCard({
 
     async function handleDelete() {
         if (!currentUser || deleting) return;
-        if (!window.confirm("Delete this post?")) return;
 
         setDeleting(true);
         try {
@@ -219,7 +219,11 @@ export default function PostCard({
                                 aria-label="Delete post"
                                 className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                             >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                {deleting ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                )}
                                 {deleting ? "Deleting..." : "Delete"}
                             </Button>
                         </>

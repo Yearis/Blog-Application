@@ -15,6 +15,7 @@ import {
     Bookmark,
     ChevronDown,
     ChevronUp,
+    Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ReportButton from "@/src/components/buttons/ReportButton";
@@ -185,7 +186,6 @@ export default function CommentCard({ comment, currentUser = null }) {
 
     async function handleDelete() {
         if (!currentUser || deleting) return;
-        if (!window.confirm("Delete this comment?")) return;
 
         setDeleting(true);
         try {
@@ -278,7 +278,11 @@ export default function CommentCard({ comment, currentUser = null }) {
                                     aria-label="Delete comment"
                                     className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                 >
-                                    <Trash2 className="h-3.5 w-3.5" />
+                                    {deleting ? (
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                    ) : (
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                    )}
                                 </Button>
                             )
                         ) : isOwner ? (
@@ -303,7 +307,11 @@ export default function CommentCard({ comment, currentUser = null }) {
                                     aria-label="Delete comment"
                                     className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                                 >
-                                    <Trash2 className="h-3 w-3" />
+                                    {deleting ? (
+                                        <Loader2 className="h-3 w-3 animate-spin" />
+                                    ) : (
+                                        <Trash2 className="h-3 w-3" />
+                                    )}
                                     {deleting ? "Deleting..." : "Delete"}
                                 </Button>
                             </>

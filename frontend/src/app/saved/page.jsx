@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import PostCard from "@/src/components/cards/PostCard";
 import CommentCard from "@/src/components/cards/CommentCard";
+import Spinner from "@/src/components/Spinner";
 import { useAuth } from "@/src/context/AuthContext";
 import { useInfiniteApiData } from "@/src/hooks/useInfiniteApiData";
 
@@ -104,11 +105,7 @@ export default function SavedPage() {
                 </p>
             )}
 
-            {loading && (
-                <p className="py-4 text-center text-sm text-muted-foreground">
-                    Loading...
-                </p>
-            )}
+            {loading && <Spinner label="Loading..." className="py-6" />}
 
             {!loading && activeTab === "posts" && (
                 <div className="flex flex-col gap-4">
