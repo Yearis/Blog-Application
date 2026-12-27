@@ -237,6 +237,18 @@ public class AdminController {
         return ResponseEntity.ok(appealService.getPendingAppeals());
     }
 
+    @Operation(summary = "Get resolved appeals", description = "List all reviewed appeals (approved or rejected) sorted by latest reviewed first.")
+    @GetMapping("/appeals/resolved")
+    public ResponseEntity<List<AppealResponse>> getResolvedAppeals() {
+        return ResponseEntity.ok(appealService.getResolvedAppeals());
+    }
+
+    @Operation(summary = "Get all appeals", description = "List all appeals regardless of status sorted by latest first.")
+    @GetMapping("/appeals/all")
+    public ResponseEntity<List<AppealResponse>> getAllAppeals() {
+        return ResponseEntity.ok(appealService.getAllAppeals());
+    }
+
     @Operation(summary = "Review an appeal", description = "Approve or reject an appeal. Approving automatically unbans the user or restores the post/comment.")
     @PatchMapping("/appeals/{appealId}/review")
     public ResponseEntity<AppealResponse> reviewAppeal(

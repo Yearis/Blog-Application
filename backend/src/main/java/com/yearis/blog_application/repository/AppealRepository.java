@@ -13,4 +13,8 @@ public interface AppealRepository extends JpaRepository<Appeal, Long> {
     List<Appeal> findByUserIdOrderByCreatedDateDesc(Long userId);
 
     List<Appeal> findByStatusOrderByCreatedDateDesc(AppealStatus status);
+
+    List<Appeal> findByStatusNotOrderByReviewedDateDesc(AppealStatus status);
+
+    List<Appeal> findAllByOrderByCreatedDateDesc();
 }

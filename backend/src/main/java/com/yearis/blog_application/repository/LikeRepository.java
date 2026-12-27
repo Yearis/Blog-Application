@@ -18,12 +18,14 @@ public interface LikeRepository extends JpaRepository<Like, Long> {
 
     Optional<Like> findByUserAndComment(User user, Comment comment);
 
-    // Fetch only the rows where post_id is NOT null
+    // Fetch only the rows where post_id is NOT null and vote is an upvote (+1)
+    @Query("SELECT l FROM Like l WHERE l.user.id = :userId AND l.post IS NOT NULL AND l.voteValue = 1")
     Page<Like> findByUserIdAndPostIsNotNull(Long userId, Pageable pageable);
 
-    // Fetch only the rows where comment_id is NOT null
+    // Fetch only the rows where comment_id is NOT null and vote is an upvote (+1)
+    @Query("SELECT l FROM Like l WHERE l.user.id = :userId AND l.comment IS NOT NULL AND l.voteValue = 1")
     Page<Like> findByUserIdAndCommentIsNotNull(Long userId, Pageable pageable);
 
-    @Query("SELECT l.post.id FROM Like l WHERE l.user.id = :userId AND l.post.id IS NOT NULL")
+    @Query("SELECT l.post.id FROM Like l WHERE l.user.id = :userId AND l.post.id IS NOT NULL AND l.voteValue = 1")
     List<Long> findLikedPostIdsByUserId(Long userId);
 }

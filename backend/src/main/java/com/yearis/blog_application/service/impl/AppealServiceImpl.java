@@ -136,6 +136,20 @@ public class AppealServiceImpl implements AppealService {
     }
 
     @Override
+    public List<AppealResponse> getResolvedAppeals() {
+        return appealRepository.findByStatusNotOrderByReviewedDateDesc(AppealStatus.PENDING).stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    @Override
+    public List<AppealResponse> getAllAppeals() {
+        return appealRepository.findAllByOrderByCreatedDateDesc().stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    @Override
     @Transactional
     public AppealResponse reviewAppeal(Long appealId, AppealReviewRequest request) {
         if (request.getStatus() == AppealStatus.PENDING) {

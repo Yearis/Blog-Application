@@ -89,7 +89,7 @@ public class LikeServiceImpl implements LikeService {
                 targetPost.setLikes(targetPost.getLikes() - voteValue);
 
                 newUserVote = 0;
-            } else {
+            } else if (existingLike.getVoteValue() == -voteValue) {
                 // Switching +1 <-> -1 shifts score by 2
                 existingLike.setVoteValue(voteValue);
 
@@ -97,6 +97,12 @@ public class LikeServiceImpl implements LikeService {
 
                 targetPost.setLikes(targetPost.getLikes() + (voteValue * 2));
                 
+                newUserVote = voteValue;
+            } else {
+                // Safety fallback if a legacy row had vote_value = 0
+                existingLike.setVoteValue(voteValue);
+                likeRepository.save(existingLike);
+                targetPost.setLikes(targetPost.getLikes() + voteValue);
                 newUserVote = voteValue;
             }
         }
@@ -169,11 +175,17 @@ public class LikeServiceImpl implements LikeService {
                 likeRepository.delete(existingLike);
                 targetComment.setLikes(targetComment.getLikes() - voteValue);
                 newUserVote = 0;
-            } else {
+            } else if (existingLike.getVoteValue() == -voteValue) {
                 // Switching +1 <-> -1 shifts score by 2
                 existingLike.setVoteValue(voteValue);
                 likeRepository.save(existingLike);
                 targetComment.setLikes(targetComment.getLikes() + (voteValue * 2));
+                newUserVote = voteValue;
+            } else {
+                // Safety fallback if a legacy row had vote_value = 0
+                existingLike.setVoteValue(voteValue);
+                likeRepository.save(existingLike);
+                targetComment.setLikes(targetComment.getLikes() + voteValue);
                 newUserVote = voteValue;
             }
         }

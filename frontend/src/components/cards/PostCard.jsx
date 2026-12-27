@@ -36,6 +36,7 @@ export default function PostCard({
     const [optimisticSaved, setOptimisticSaved] = useState(null); // boolean | null
     const [deleting, setDeleting] = useState(false);
     const [restoring, setRestoring] = useState(false);
+    const [voting, setVoting] = useState(false);
     const [copied, setCopied] = useState(false);
 
     const isOwner = currentUser?.id != null && currentUser.id === post.authorId;
@@ -58,7 +59,7 @@ export default function PostCard({
     const isSaved = optimisticSaved ?? Boolean(post.isSaved);
 
     async function handleVote(direction) {
-        if (post.isDeleted) return;
+        if (post.isDeleted || voting) return;
         if (!currentUser) {
             router.push("/login");
             return;
@@ -68,6 +69,7 @@ export default function PostCard({
         const delta = nextVote - currentVote;
         const nextLikes = displayedLikes + delta;
 
+        setVoting(true);
         setOptimisticVote({ userVote: nextVote, likes: nextLikes });
 
         const endpoint =
@@ -90,23 +92,29 @@ export default function PostCard({
                 });
             }
 
-            await queryClient.invalidateQueries({
-                queryKey: ["api", `/api/posts/${post.id}`],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["api", `/api/users/${currentUser.id}/liked-posts`],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["api", "/api/feed/global"],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["api", "/api/feed/recommendations"],
-            });
-            queryClient.invalidateQueries({
-                queryKey: ["api", "/api/feed/personal"],
-            });
+            await Promise.all([
+                queryClient.invalidateQueries({
+                    queryKey: ["api", `/api/posts/${post.id}`],
+                }),
+                queryClient.invalidateQueries({
+                    queryKey: [
+                        "api",
+                        `/api/users/${currentUser.id}/liked-posts`,
+                    ],
+                }),
+                queryClient.invalidateQueries({
+                    queryKey: ["api", "/api/feed/global"],
+                }),
+                queryClient.invalidateQueries({
+                    queryKey: ["api", "/api/feed/recommendations"],
+                }),
+                queryClient.invalidateQueries({
+                    queryKey: ["api", "/api/feed/personal"],
+                }),
+            ]);
         } finally {
             setOptimisticVote(null);
+            setVoting(false);
         }
     }
 
@@ -409,7 +417,7 @@ export default function PostCard({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        disabled={post.isDeleted}
+                        disabled={post.isDeleted || voting}
                         onClick={() => handleVote(1)}
                         aria-label={
                             currentVote === 1 ? "Remove upvote" : "Upvote post"
@@ -436,7 +444,7 @@ export default function PostCard({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        disabled={post.isDeleted}
+                        disabled={post.isDeleted || voting}
                         onClick={() => handleVote(-1)}
                         aria-label={
                             currentVote === -1

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -37,6 +37,32 @@ export default function CommentCard({ comment, currentUser = null }) {
     const [showReplies, setShowReplies] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [restoring, setRestoring] = useState(false);
+    const [voting, setVoting] = useState(false);
+    const [highlighted, setHighlighted] = useState(false);
+    const cardRef = useRef(null);
+
+    useEffect(() => {
+        const targetHash = `#comment-${comment.id}`;
+        let timeoutId;
+
+        function checkHash() {
+            if (window.location.hash !== targetHash) return;
+            cardRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+            });
+            setHighlighted(true);
+            clearTimeout(timeoutId);
+            timeoutId = setTimeout(() => setHighlighted(false), 2500);
+        }
+
+        checkHash();
+        window.addEventListener("hashchange", checkHash);
+        return () => {
+            window.removeEventListener("hashchange", checkHash);
+            clearTimeout(timeoutId);
+        };
+    }, [comment.id]);
 
     const [optimisticVote, setOptimisticVote] = useState(null); // { userVote, likes } | null
     const [optimisticSaved, setOptimisticSaved] = useState(null); // boolean | null
@@ -78,7 +104,7 @@ export default function CommentCard({ comment, currentUser = null }) {
     function invalidateCommentLists() {
         const prefix = `/api/posts/${comment.postId}/comments`;
 
-        queryClient.invalidateQueries({
+        return queryClient.invalidateQueries({
             predicate: (query) =>
                 Array.isArray(query.queryKey) &&
                 query.queryKey[0] === "api" &&
@@ -88,7 +114,7 @@ export default function CommentCard({ comment, currentUser = null }) {
     }
 
     async function handleVote(direction) {
-        if (comment.isDeleted) return;
+        if (comment.isDeleted || voting) return;
         if (!currentUser) {
             router.push("/login");
             return;
@@ -98,6 +124,7 @@ export default function CommentCard({ comment, currentUser = null }) {
         const delta = nextVote - currentVote;
         const nextLikes = displayedLikes + delta;
 
+        setVoting(true);
         setOptimisticVote({ userVote: nextVote, likes: nextLikes });
 
         const endpoint =
@@ -120,16 +147,18 @@ export default function CommentCard({ comment, currentUser = null }) {
                 });
             }
 
-            await invalidateCommentLists();
-
-            queryClient.invalidateQueries({
-                queryKey: [
-                    "api",
-                    `/api/users/${currentUser.id}/liked-comments`,
-                ],
-            });
+            await Promise.all([
+                invalidateCommentLists(),
+                queryClient.invalidateQueries({
+                    queryKey: [
+                        "api",
+                        `/api/users/${currentUser.id}/liked-comments`,
+                    ],
+                }),
+            ]);
         } finally {
             setOptimisticVote(null);
+            setVoting(false);
         }
     }
 
@@ -261,7 +290,15 @@ export default function CommentCard({ comment, currentUser = null }) {
     }
 
     return (
-        <div className="flex gap-2">
+        <div
+            ref={cardRef}
+            id={`comment-${comment.id}`}
+            className={`flex gap-2 rounded-lg transition-colors duration-700 ${
+                highlighted
+                    ? "bg-amber-500/15 px-2 py-1.5 ring-1 ring-amber-500/40"
+                    : ""
+            }`}
+        >
             <div className="flex flex-col items-center">
                 <Button
                     type="button"
@@ -507,7 +544,7 @@ export default function CommentCard({ comment, currentUser = null }) {
                                         type="button"
                                         variant="ghost"
                                         size="xs"
-                                        disabled={comment.isDeleted}
+                                        disabled={comment.isDeleted || voting}
                                         onClick={() => handleVote(1)}
                                         aria-label={
                                             currentVote === 1
@@ -540,7 +577,7 @@ export default function CommentCard({ comment, currentUser = null }) {
                                         type="button"
                                         variant="ghost"
                                         size="xs"
-                                        disabled={comment.isDeleted}
+                                        disabled={comment.isDeleted || voting}
                                         onClick={() => handleVote(-1)}
                                         aria-label={
                                             currentVote === -1

@@ -19,5 +19,9 @@ public interface AppealService {
 
     List<AppealResponse> getPendingAppeals();
 
+    List<AppealResponse> getResolvedAppeals();
+
+    List<AppealResponse> getAllAppeals();
+
     AppealResponse reviewAppeal(Long appealId, AppealReviewRequest request);
 }
