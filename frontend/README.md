@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NeXus — Frontend
 
-## Getting Started
+This is the web client for NeXus, built with Next.js App Router, React 19, Tailwind CSS, and TanStack Query.
 
-First, run the development server:
+## Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Next.js 16.5.3** (App Router, Turbopack)
+- **React 19.3.1**
+- **Tailwind CSS v4** with custom light/dark theme variables (`Inter` font)
+- **TanStack Query v5** for caching, background refetches, and infinite scrolling
+- **Base UI / shadcn** primitives and **Lucide** icons
+
+## Architecture
+
+```mermaid
+flowchart TD
+    Layout["RootLayout (QueryProvider, AuthProvider, NotificationProvider)"] --> Nav["NavBar & SideBar"]
+    Layout --> Pages["App Router Pages"]
+    Pages --> Hooks["useApiData / useInfiniteApiData"]
+    Hooks --> Api["apiFetch (cookies + X-XSRF-TOKEN)"]
+    Api --> Backend["Spring Boot API"]
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Folder Overview
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `src/app/` — pages and routes (`/`, `/following`, `/history`, `/liked`, `/saved`, `/search`, `/post/...`, `/profile/...`, `/settings`, `/notifications`, `/appeals`, `/banned`, `/admin/...`)
+- `src/app/sitemap.js` & `src/app/robots.js` — SEO sitemap and crawler rules
+- `src/app/icon.svg` — favicon for browser tabs and search results
+- `src/components/` — cards, forms, bars, menus, dialogs, `PostFeed`, `CommentSection`, `ProfileView`, `SelectDropdown`
+- `src/context/AuthContext.jsx` — session state (`/api/users/me`), login refresh, logout + cache clearing
+- `src/hooks/` — `useApiData` (`useQuery`) and `useInfiniteApiData` (`useInfiniteQuery`)
+- `src/lib/` — `api.js`, `roles.js`, `formatDate.js`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Environment Variables
 
-## Learn More
+Create `frontend/.env.local`:
 
-To learn more about Next.js, take a look at the following resources:
+```env
+NEXT_PUBLIC_API_URL="http://localhost:8080/blog-application"
+# Optional: used by sitemap.xml and robots.txt in production
+NEXT_PUBLIC_SITE_URL="http://localhost:3000"
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Scripts
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm install      # install dependencies
+npm run dev      # start dev server on http://localhost:3000
+npm run build    # production build
+npm run start    # run production build
+npm run lint     # run ESLint
+```

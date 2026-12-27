@@ -14,6 +14,27 @@ const inter = Inter({
     display: "swap",
 });
 
+export const metadata = {
+    title: {
+        default: "NeXus",
+        template: "%s | NeXus",
+    },
+    description:
+        "A community blogging platform for sharing posts, discussions, and ideas.",
+    icons: {
+        icon: "/icon.svg",
+        shortcut: "/icon.svg",
+        apple: "/icon.svg",
+    },
+    openGraph: {
+        title: "NeXus",
+        description:
+            "A community blogging platform for sharing posts, discussions, and ideas.",
+        siteName: "NeXus",
+        type: "website",
+    },
+};
+
 export default function RootLayout({ children }) {
     return (
         <html lang="en" className={inter.variable} suppressHydrationWarning>
