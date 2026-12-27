@@ -2,6 +2,7 @@ package com.yearis.blog_application.service.impl;
 
 import com.yearis.blog_application.entity.Role;
 import com.yearis.blog_application.entity.User;
+import com.yearis.blog_application.enums.ModerationActionType;
 import com.yearis.blog_application.exception.*;
 import com.yearis.blog_application.mappers.UserMapper;
 import com.yearis.blog_application.payload.request.PasswordChangeRequest;
@@ -12,6 +13,7 @@ import com.yearis.blog_application.payload.response.CurrentUserResponse;
 import com.yearis.blog_application.payload.response.UserProfileResponse;
 import com.yearis.blog_application.payload.response.UserUpdateResponse;
 import com.yearis.blog_application.repository.FollowRepository;
+import com.yearis.blog_application.repository.ModerationLogRepository;
 import com.yearis.blog_application.repository.RoleRepository;
 import com.yearis.blog_application.repository.UserRepository;
 import com.yearis.blog_application.service.OtpService;
@@ -41,6 +43,7 @@ public class UserServiceImpl implements UserService {
     private final OtpService otpService;
     private final RoleRepository roleRepository;
     private final FollowRepository followRepository;
+    private final ModerationLogRepository moderationLogRepository;
 
     // get our current user
     private User currentUser() {
@@ -67,6 +70,17 @@ public class UserServiceImpl implements UserService {
 
         // fetch users following
         response.setFollowingCount(followRepository.countFollowingByUserId(currentUser.getId()));
+
+        // include latest ban reason & description if banned
+        if (currentUser.isBanned()) {
+            moderationLogRepository
+                    .findTopByTargetUserIdAndActionTypeOrderByCreatedDateDesc(
+                            currentUser.getId(), ModerationActionType.BAN_USER)
+                    .ifPresent(log -> {
+                        response.setBanReason(log.getCriteria());
+                        response.setBanDescription(log.getDescription());
+                    });
+        }
 
         return response;
     }
@@ -291,6 +305,7 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", id));
         user.setBanned(false);
+        user.setPasswordVersion(user.getPasswordVersion() + 1);
         userRepository.save(user);
     }
 

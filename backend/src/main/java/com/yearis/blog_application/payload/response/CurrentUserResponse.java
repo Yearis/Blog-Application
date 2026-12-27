@@ -1,6 +1,7 @@
 package com.yearis.blog_application.payload.response;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.yearis.blog_application.enums.ReportCriteria;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -28,4 +29,9 @@ public class CurrentUserResponse {
 
     private boolean postsVisible;
     private boolean commentsVisible;
+
+    @JsonProperty("isBanned")
+    private boolean isBanned;
+    private ReportCriteria banReason;
+    private String banDescription;
 }

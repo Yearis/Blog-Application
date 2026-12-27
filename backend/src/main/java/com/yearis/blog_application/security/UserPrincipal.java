@@ -45,8 +45,8 @@ public record UserPrincipal(User user) implements UserDetails {
 
     @Override
     public boolean isAccountNonLocked() {
-
-        return !user.isBanned();
+        // Banned users can log in (read-only); writes are blocked in JwtAuthenticationFilter
+        return true;
     }
 
     @Override

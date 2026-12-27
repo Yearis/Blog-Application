@@ -12,6 +12,7 @@ import com.yearis.blog_application.payload.request.VerificationRequest;
 import com.yearis.blog_application.payload.response.UserProfileResponse;
 import com.yearis.blog_application.payload.response.UserUpdateResponse;
 import com.yearis.blog_application.repository.FollowRepository;
+import com.yearis.blog_application.repository.ModerationLogRepository;
 import com.yearis.blog_application.repository.RoleRepository;
 import com.yearis.blog_application.repository.UserRepository;
 import com.yearis.blog_application.service.OtpService;
@@ -50,6 +51,8 @@ class UserServiceImplTest {
     @Mock
     private FollowRepository followRepository;
     @Mock
+    private ModerationLogRepository moderationLogRepository;
+    @Mock
     private SecurityContext securityContext;
     @Mock
     private Authentication authentication;
@@ -58,7 +61,7 @@ class UserServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        userService = new UserServiceImpl(userRepository, passwordEncoder, userMapper, otpService, roleRepository, followRepository);
+        userService = new UserServiceImpl(userRepository, passwordEncoder, userMapper, otpService, roleRepository, followRepository, moderationLogRepository);
         SecurityContextHolder.setContext(securityContext);
     }
 

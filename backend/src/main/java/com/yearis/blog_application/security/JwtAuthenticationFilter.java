@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.security.authentication.AccountStatusUserDetailsChecker;
 import org.springframework.security.authentication.CredentialsExpiredException;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -77,8 +78,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
 
                 if (jwtService.isTokenValid(jwt, userDetails)) {
-                    // Check banned, deleted, and unverified status automatically
+                    // Check deleted and unverified status automatically
                     detailsChecker.check(userDetails);
+
+                    // Banned users are read-only: allow GETs, submitting appeals, and logout; block all other writes
+                    if (userDetails instanceof UserPrincipal principal && principal.user().isBanned()) {
+                        String method = request.getMethod();
+                        String path = request.getRequestURI();
+                        boolean isAllowedForBanned =
+                                "GET".equalsIgnoreCase(method)
+                                || ("POST".equalsIgnoreCase(method) && path.endsWith("/api/appeals"))
+                                || ("POST".equalsIgnoreCase(method) && path.endsWith("/api/auth/logout"));
+
+                        if (!isAllowedForBanned) {
+                            throw new LockedException("Your account is banned. You can only view content and submit an appeal.");
+                        }
+                    }
 
                     // Check custom password/session invalidation version
                     if (userDetails instanceof UserPrincipal principal) {

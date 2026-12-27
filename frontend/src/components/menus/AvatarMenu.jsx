@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogIn, LogOut, Settings, User, UserPlus } from "lucide-react";
+import {
+    LogIn,
+    LogOut,
+    Scale,
+    Settings,
+    User,
+    UserPlus,
+} from "lucide-react";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -38,6 +45,10 @@ export default function AvatarMenu({ trigger }) {
 
                         <DropdownMenuItem render={<Link href="/settings" />}>
                             <Settings /> Settings
+                        </DropdownMenuItem>
+
+                        <DropdownMenuItem render={<Link href="/appeals" />}>
+                            <Scale /> My Appeals
                         </DropdownMenuItem>
 
                         <DropdownMenuSeparator />
