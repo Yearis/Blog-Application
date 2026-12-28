@@ -35,6 +35,4 @@ public class CurrentUserResponse {
     private boolean isBanned;
     private ReportCriteria banReason;
     private String banDescription;
-
-    private String avatarUrl;
 }

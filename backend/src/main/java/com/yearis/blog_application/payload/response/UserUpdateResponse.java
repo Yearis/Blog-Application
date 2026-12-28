@@ -17,6 +17,4 @@ public class UserUpdateResponse {
     private String about;
     private String avatarUrl;
     private LocalDateTime joinedDate;
-
-    private String avatarUrl;
 }

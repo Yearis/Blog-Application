@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -341,9 +342,21 @@ export default function CommentCard({ comment, currentUser = null }) {
                     <div className="flex flex-wrap items-center gap-2">
                         <Link
                             href={`/profile/${comment.authorId}`}
-                            className="font-medium text-foreground hover:underline"
+                            className="flex items-center gap-1.5 font-medium text-foreground hover:underline"
                         >
-                            {comment.authorName}
+                            <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-[10px] font-semibold text-foreground">
+                                {comment.authorAvatarUrl ? (
+                                    <img
+                                        src={comment.authorAvatarUrl}
+                                        alt={comment.authorName}
+                                        className="h-full w-full object-cover"
+                                    />
+                                ) : (
+                                    comment.authorName?.[0]?.toUpperCase() ||
+                                    "?"
+                                )}
+                            </span>
+                            <span>{comment.authorName}</span>
                         </Link>
 
                         <span>{formatRelativeTime(comment.createdDate)}</span>

@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useState } from "react";
@@ -24,6 +25,7 @@ import {
     RotateCcw,
     EyeOff,
     Loader2,
+    X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ReportButton from "@/src/components/buttons/ReportButton";
@@ -60,6 +62,7 @@ export default function ProfileView({
     const [followLoading, setFollowLoading] = useState(false);
     const [muteLoading, setMuteLoading] = useState(false);
     const [adminActionLoading, setAdminActionLoading] = useState(false);
+    const [avatarPreviewOpen, setAvatarPreviewOpen] = useState(false);
 
     const isAdmin = isAdminUser(currentUser);
 
@@ -91,6 +94,10 @@ export default function ProfileView({
     const isOwner = currentUser?.id === profile.id;
     const postsVisible = profile.postsVisible !== false;
     const commentsVisible = profile.commentsVisible !== false;
+    const avatarUrl =
+        !profile.isBanned && !profile.isDeleted
+            ? profile.avatarUrl || null
+            : null;
 
     const isFollowing =
         optimisticState?.isFollowing ?? Boolean(profile.isFollowing);
@@ -262,11 +269,35 @@ export default function ProfileView({
                 <div className="flex items-start justify-between gap-4">
                     {/* Avatar + Name + Stats */}
                     <div className="flex items-start gap-4">
-                        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-border bg-secondary text-2xl font-semibold text-foreground">
-                            {profile.username?.[0]?.toUpperCase() || (
-                                <UserRound className="h-7 w-7" />
+                        <button
+                            type="button"
+                            onClick={() => {
+                                if (avatarUrl) setAvatarPreviewOpen(true);
+                            }}
+                            disabled={!avatarUrl}
+                            aria-label={
+                                avatarUrl
+                                    ? "View profile picture"
+                                    : profile.username
+                            }
+                            className={`flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-2xl font-semibold text-foreground ${
+                                avatarUrl
+                                    ? "cursor-pointer transition-opacity hover:opacity-90"
+                                    : "cursor-default"
+                            }`}
+                        >
+                            {avatarUrl ? (
+                                <img
+                                    src={avatarUrl}
+                                    alt={profile.username}
+                                    className="h-full w-full object-cover"
+                                />
+                            ) : (
+                                profile.username?.[0]?.toUpperCase() || (
+                                    <UserRound className="h-7 w-7" />
+                                )
                             )}
-                        </div>
+                        </button>
 
                         <div className="flex flex-col gap-2">
                             <h1 className="text-2xl font-semibold tracking-tight text-foreground">
@@ -733,6 +764,36 @@ export default function ProfileView({
                             </nav>
                         </div>
                     )}
+                </div>
+            )}
+
+            {/* Profile Picture Preview Dialog (only opens on profile page) */}
+            {avatarPreviewOpen && avatarUrl && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm">
+                    <button
+                        type="button"
+                        aria-label="Close preview"
+                        onClick={() => setAvatarPreviewOpen(false)}
+                        className="absolute inset-0"
+                    />
+                    <div className="relative z-10 flex flex-col items-center gap-3">
+                        <button
+                            type="button"
+                            onClick={() => setAvatarPreviewOpen(false)}
+                            aria-label="Close dialog"
+                            className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-md hover:bg-muted"
+                        >
+                            <X className="h-4 w-4" />
+                        </button>
+                        <img
+                            src={avatarUrl}
+                            alt={profile.username}
+                            className="h-64 w-64 rounded-full border-2 border-border bg-card object-cover shadow-2xl sm:h-80 sm:w-80"
+                        />
+                        <p className="text-sm font-semibold text-foreground">
+                            {profile.username}
+                        </p>
+                    </div>
                 </div>
             )}
         </section>

@@ -33,6 +33,4 @@ public class UserProfileResponse {
 
     @JsonProperty("isDeleted")
     private boolean isDeleted;
-
-    private String avatarUrl;
 }

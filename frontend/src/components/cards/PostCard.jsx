@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useState } from "react";
@@ -271,9 +272,20 @@ export default function PostCard({
                 <div className="flex items-center gap-2">
                     <Link
                         href={`/profile/${post.authorId}`}
-                        className="font-medium text-foreground hover:underline"
+                        className="flex items-center gap-2 font-medium text-foreground hover:underline"
                     >
-                        {post.authorName}
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-[11px] font-semibold text-foreground">
+                            {post.authorAvatarUrl ? (
+                                <img
+                                    src={post.authorAvatarUrl}
+                                    alt={post.authorName}
+                                    className="h-full w-full object-cover"
+                                />
+                            ) : (
+                                post.authorName?.[0]?.toUpperCase() || "?"
+                            )}
+                        </span>
+                        <span>{post.authorName}</span>
                     </Link>
 
                     {post.isEdited && (
