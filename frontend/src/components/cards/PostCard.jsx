@@ -23,6 +23,7 @@ import { isAdminUser } from "@/src/lib/roles";
 import { apiFetch } from "@/src/lib/api";
 import { Button } from "@/components/ui/button";
 import ReportButton from "@/src/components/buttons/ReportButton";
+import { useNotif } from "@/src/components/providers/NotificationProvider";
 
 export default function PostCard({
     post,
@@ -31,6 +32,7 @@ export default function PostCard({
 }) {
     const router = useRouter();
     const queryClient = useQueryClient();
+    const { showErrorToast } = useNotif();
 
     // Temporary optimistic overrides cleared once the server responds
     const [optimisticVote, setOptimisticVote] = useState(null); // { userVote, likes } | null
@@ -114,6 +116,8 @@ export default function PostCard({
                     queryKey: ["api", "/api/feed/personal"],
                 }),
             ]);
+        } catch (err) {
+            showErrorToast(err?.message || "Couldn't update vote.");
         } finally {
             setOptimisticVote(null);
             setVoting(false);
@@ -156,6 +160,8 @@ export default function PostCard({
                     queryKey: ["api", "/api/feed/personal"],
                 }),
             ]);
+        } catch (err) {
+            showErrorToast(err?.message || "Couldn't save post.");
         } finally {
             setOptimisticSaved(null);
             setSaving(false);

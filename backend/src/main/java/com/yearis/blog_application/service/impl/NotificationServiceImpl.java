@@ -140,4 +140,11 @@ public class NotificationServiceImpl implements NotificationService {
 
         notificationRepository.markAllAsReadByRecipientId(currentUser.getId());
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long getUnreadCount() {
+        User currentUser = currentUser();
+        return notificationRepository.countByRecipientIdAndIsReadFalse(currentUser.getId());
+    }
 }

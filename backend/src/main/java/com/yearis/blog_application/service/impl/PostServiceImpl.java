@@ -50,6 +50,7 @@ public class PostServiceImpl implements PostService {
     private final RecommendationService recommendationService;
     private final SaveRepository saveRepository;
     private final HistoryService historyService;
+    private final FollowRepository followRepository;
 
     // get our current user
     private User currentUser() {
@@ -93,6 +94,10 @@ public class PostServiceImpl implements PostService {
             response.setUserVote(userVote);
             response.setLiked(userVote == 1);
             response.setSaved(saveRepository.findByUserAndPost(viewer, post).isPresent());
+        }
+        if (post.getAuthor() != null) {
+            Long followers = followRepository.countFollowersByUserId(post.getAuthor().getId());
+            response.setAuthorFollowersCount(followers != null ? followers : 0L);
         }
         return response;
     }

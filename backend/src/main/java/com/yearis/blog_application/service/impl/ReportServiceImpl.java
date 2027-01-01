@@ -134,21 +134,21 @@ public class ReportServiceImpl implements ReportService {
     }
 
     @Override
-    public List<ReportSummaryResponse> getUnresolvedUserReportSummaries() {
+    public List<ReportSummaryResponse> getUserReportSummaries(Boolean resolved) {
 
-        return reportRepository.findUnresolvedUserReportSummaries();
+        return reportRepository.findUserReportSummaries(resolved);
     }
 
     @Override
-    public List<ReportSummaryResponse> getUnresolvedPostReportSummaries() {
+    public List<ReportSummaryResponse> getPostReportSummaries(Boolean resolved) {
 
-        return reportRepository.findUnresolvedPostReportSummaries();
+        return reportRepository.findPostReportSummaries(resolved);
     }
 
     @Override
-    public List<ReportSummaryResponse> getUnresolvedCommentReportSummaries() {
+    public List<ReportSummaryResponse> getCommentReportSummaries(Boolean resolved) {
 
-        return reportRepository.findUnresolvedCommentReportSummaries();
+        return reportRepository.findCommentReportSummaries(resolved);
     }
 
     @Override

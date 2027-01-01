@@ -7,7 +7,7 @@ services:
     mysql:
         image: "mysql:8.0"
 
-        container: blog-mysql
+        container_name: blog-mysql
 
         # we set our credentials
         environment:
@@ -80,7 +80,7 @@ volumes:
 
 # commands
 #   To build the container : docker-compose up --build -d
-#   To run the container: docker-compose up -d
+#   To run the container: docker-compose up -d --pull always
 #   To check status: docker ps
 
 # docker compose pull

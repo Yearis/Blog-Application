@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
+import java.util.Map;
 
 @Tag(name = "Notification Rest API Endpoints", description = "Operations related to real-time notifications and subscriptions")
 @RestController
@@ -36,6 +37,12 @@ public class NotificationController {
     }
 
     // Get notifications for current user
+    @Operation(summary = "Get unread notification count", description = "Return the total number of unread notifications for the logged-in user")
+    @GetMapping("/unread-count")
+    public ResponseEntity<Map<String, Long>> getUnreadCount() {
+        return ResponseEntity.ok(Map.of("count", notificationService.getUnreadCount()));
+    }
+
     @Operation(summary = "Get user notifications", description = "Retrieve a paginated list of notifications for the logged-in user, optionally filtered by type")
     @GetMapping
     public ResponseEntity<List<NotificationResponse>> getNotifications(

@@ -33,4 +33,5 @@ public class PostResponse {
     private Long authorId;
     private String authorName;
     private String authorAvatarUrl;
+    private long authorFollowersCount;
 }

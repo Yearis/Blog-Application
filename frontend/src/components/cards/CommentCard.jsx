@@ -27,10 +27,12 @@ import { isAdminUser } from "@/src/lib/roles";
 import CommentForm from "@/src/components/forms/CommentForm";
 import { apiFetch } from "@/src/lib/api";
 import { useInfiniteApiData } from "@/src/hooks/useInfiniteApiData";
+import { useNotif } from "@/src/components/providers/NotificationProvider";
 
 export default function CommentCard({ comment, currentUser = null }) {
     const router = useRouter();
     const queryClient = useQueryClient();
+    const { showErrorToast } = useNotif();
 
     const [collapsed, setCollapsed] = useState(false);
     const [replyOpen, setReplyOpen] = useState(false);
@@ -158,6 +160,8 @@ export default function CommentCard({ comment, currentUser = null }) {
                     ],
                 }),
             ]);
+        } catch (err) {
+            showErrorToast(err?.message || "Couldn't update vote.");
         } finally {
             setOptimisticVote(null);
             setVoting(false);
@@ -190,6 +194,8 @@ export default function CommentCard({ comment, currentUser = null }) {
                     ],
                 }),
             ]);
+        } catch (err) {
+            showErrorToast(err?.message || "Couldn't save comment.");
         } finally {
             setOptimisticSaved(null);
             setSaving(false);

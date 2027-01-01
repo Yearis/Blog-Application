@@ -8,13 +8,15 @@ import {
     useState,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, X } from "lucide-react";
+import { AlertCircle, Bell, X } from "lucide-react";
 import { useAuth } from "@/src/context/AuthContext";
 import { useApiData } from "@/src/hooks/useApiData";
 import { apiFetch } from "@/src/lib/api";
 
 const NOTIF_LIST_PATH = "/api/notifications?pageNo=0&pageSize=10";
 const NOTIF_LIST_KEY = ["api", NOTIF_LIST_PATH];
+const UNREAD_COUNT_PATH = "/api/notifications/unread-count";
+const UNREAD_COUNT_KEY = ["api", UNREAD_COUNT_PATH];
 
 const NotificationContext = createContext(null);
 
@@ -87,7 +89,15 @@ export default function NotificationProvider({ children }) {
         enabled: !authLoading && Boolean(currentUser),
     });
 
-    const unreadCount = notifications.filter((n) => !n.isRead).length;
+    const { data: unreadData } = useApiData(UNREAD_COUNT_PATH, {
+        initialData: { count: 0 },
+        enabled: !authLoading && Boolean(currentUser),
+    });
+
+    const unreadCount =
+        typeof unreadData?.count === "number"
+            ? unreadData.count
+            : notifications.filter((n) => !n.isRead).length;
     const hasUnread = unreadCount > 0;
 
     const dismissToast = useCallback((toastId) => {
@@ -98,7 +108,11 @@ export default function NotificationProvider({ children }) {
         (notif) => {
             const toastId = notif.id ?? `${Date.now()}-${Math.random()}`;
             setToasts((prev) => [
-                { toastId, message: notif.message || "New notification" },
+                {
+                    toastId,
+                    message: notif.message || "New notification",
+                    variant: notif.variant || "default",
+                },
                 ...prev.slice(0, 3),
             ]);
 
@@ -107,6 +121,17 @@ export default function NotificationProvider({ children }) {
             }, 5000);
         },
         [dismissToast],
+    );
+
+    const showErrorToast = useCallback(
+        (message) => {
+            showToast({
+                id: `err-${Date.now()}-${Math.random()}`,
+                message: message || "Something went wrong.",
+                variant: "error",
+            });
+        },
+        [showToast],
     );
 
     useEffect(() => {
@@ -133,6 +158,10 @@ export default function NotificationProvider({ children }) {
                     prependNotification(oldData ?? [], newNotif),
                 );
 
+                queryClient.setQueryData(UNREAD_COUNT_KEY, (oldData) => ({
+                    count: (oldData?.count ?? 0) + 1,
+                }));
+
                 showToast(newNotif);
             } catch {
                 // Ignore malformed SSE payloads
@@ -144,6 +173,7 @@ export default function NotificationProvider({ children }) {
 
     const markAsRead = useCallback(
         async (id) => {
+            const target = notifications.find((n) => n.id === id);
             queryClient.setQueriesData(
                 { predicate: isNotificationQuery },
                 (oldData) =>
@@ -153,6 +183,11 @@ export default function NotificationProvider({ children }) {
                         ),
                     ),
             );
+            if (!target || !target.isRead) {
+                queryClient.setQueryData(UNREAD_COUNT_KEY, (oldData) => ({
+                    count: Math.max(0, (oldData?.count ?? 0) - 1),
+                }));
+            }
 
             try {
                 await apiFetch(`/api/notifications/${id}/read`, {
@@ -164,7 +199,7 @@ export default function NotificationProvider({ children }) {
                 });
             }
         },
-        [queryClient],
+        [notifications, queryClient],
     );
 
     const markAllAsRead = useCallback(async () => {
@@ -175,6 +210,7 @@ export default function NotificationProvider({ children }) {
                     list.map((n) => ({ ...n, isRead: true })),
                 ),
         );
+        queryClient.setQueryData(UNREAD_COUNT_KEY, { count: 0 });
 
         try {
             await apiFetch("/api/notifications/read-all", {
@@ -189,6 +225,7 @@ export default function NotificationProvider({ children }) {
 
     const deleteNotification = useCallback(
         async (id) => {
+            const target = notifications.find((n) => n.id === id);
             queryClient.setQueriesData(
                 { predicate: isNotificationQuery },
                 (oldData) =>
@@ -196,6 +233,11 @@ export default function NotificationProvider({ children }) {
                         list.filter((n) => n.id !== id),
                     ),
             );
+            if (target && !target.isRead) {
+                queryClient.setQueryData(UNREAD_COUNT_KEY, (oldData) => ({
+                    count: Math.max(0, (oldData?.count ?? 0) - 1),
+                }));
+            }
 
             try {
                 await apiFetch(`/api/notifications/${id}`, {
@@ -207,7 +249,7 @@ export default function NotificationProvider({ children }) {
                 });
             }
         },
-        [queryClient],
+        [notifications, queryClient],
     );
 
     return (
@@ -221,6 +263,7 @@ export default function NotificationProvider({ children }) {
                 markAsRead,
                 markAllAsRead,
                 deleteNotification,
+                showErrorToast,
             }}
         >
             {children}
@@ -233,7 +276,11 @@ export default function NotificationProvider({ children }) {
                     {toasts.map((toast) => (
                         <div
                             key={toast.toastId}
-                            className="pointer-events-auto relative rounded-xl border border-border bg-card p-3.5 pl-9 shadow-lg"
+                            className={`pointer-events-auto relative rounded-xl border bg-card p-3.5 pl-9 shadow-lg ${
+                                toast.variant === "error"
+                                    ? "border-destructive/40"
+                                    : "border-border"
+                            }`}
                         >
                             <button
                                 type="button"
@@ -245,8 +292,18 @@ export default function NotificationProvider({ children }) {
                             </button>
 
                             <div className="flex items-start gap-2.5">
-                                <Bell className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                                <p className="text-sm leading-snug text-foreground">
+                                {toast.variant === "error" ? (
+                                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                                ) : (
+                                    <Bell className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                                )}
+                                <p
+                                    className={`text-sm leading-snug ${
+                                        toast.variant === "error"
+                                            ? "text-destructive"
+                                            : "text-foreground"
+                                    }`}
+                                >
                                     {toast.message}
                                 </p>
                             </div>

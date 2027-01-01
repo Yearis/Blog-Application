@@ -12,6 +12,7 @@ import com.yearis.blog_application.mappers.PostMapper;
 import com.yearis.blog_application.payload.request.PostRequest;
 import com.yearis.blog_application.payload.request.PostUpdateRequest;
 import com.yearis.blog_application.payload.response.PostResponse;
+import com.yearis.blog_application.repository.FollowRepository;
 import com.yearis.blog_application.repository.LikeRepository;
 import com.yearis.blog_application.repository.PostRepository;
 import com.yearis.blog_application.repository.SaveRepository;
@@ -59,6 +60,8 @@ class PostServiceImplTest {
     @Mock
     private HistoryService historyService;
     @Mock
+    private FollowRepository followRepository;
+    @Mock
     private SecurityContext securityContext;
     @Mock
     private Authentication authentication;
@@ -67,7 +70,7 @@ class PostServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        postService = new PostServiceImpl(postRepository, userRepository, likeRepository, postMapper, eventPublisher, notificationService, recommendationService, saveRepository, historyService);
+        postService = new PostServiceImpl(postRepository, userRepository, likeRepository, postMapper, eventPublisher, notificationService, recommendationService, saveRepository, historyService, followRepository);
         SecurityContextHolder.setContext(securityContext);
     }
 

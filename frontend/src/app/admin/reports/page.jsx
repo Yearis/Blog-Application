@@ -31,7 +31,12 @@ export default function AdminReportsPage() {
     const [actionError, setActionError] = useState("");
     const queryClient = useQueryClient();
 
-    const endpoint = `/api/admin/reports/${activeTab}`;
+    const endpoint =
+        statusFilter === "unresolved"
+            ? `/api/admin/reports/${activeTab}?resolved=false`
+            : statusFilter === "resolved"
+              ? `/api/admin/reports/${activeTab}?resolved=true`
+              : `/api/admin/reports/${activeTab}`;
 
     const {
         data: summaries,
@@ -40,15 +45,7 @@ export default function AdminReportsPage() {
     } = useApiData(endpoint, { initialData: [] });
 
     const sortedSummaries = useMemo(() => {
-        const raw = Array.isArray(summaries) ? summaries : [];
-        const list =
-            statusFilter === "resolved"
-                ? raw.filter((item) => item.resolved === true)
-                : statusFilter === "unresolved"
-                  ? raw.filter((item) => item.resolved !== true)
-                  : raw;
-
-        const copy = [...list];
+        const copy = Array.isArray(summaries) ? [...summaries] : [];
         if (sortBy === "latest") {
             return copy.sort(
                 (a, b) =>
@@ -59,7 +56,7 @@ export default function AdminReportsPage() {
         return copy.sort(
             (a, b) => (b.reportCount ?? 0) - (a.reportCount ?? 0),
         );
-    }, [summaries, statusFilter, sortBy]);
+    }, [summaries, sortBy]);
 
     async function handleResolveAll(type, targetId) {
         const key = `${type}-${targetId}`;
@@ -70,7 +67,11 @@ export default function AdminReportsPage() {
                 method: "PATCH",
             });
             queryClient.invalidateQueries({
-                queryKey: ["api", `/api/admin/reports/${type}`],
+                predicate: (query) =>
+                    Array.isArray(query.queryKey) &&
+                    query.queryKey[0] === "api" &&
+                    typeof query.queryKey[1] === "string" &&
+                    query.queryKey[1].startsWith(`/api/admin/reports/${type}`),
             });
             queryClient.invalidateQueries({
                 queryKey: ["api", "/api/admin/stats"],
@@ -137,14 +138,6 @@ export default function AdminReportsPage() {
                 </div>
             </div>
 
-            {statusFilter === "resolved" && (
-                <p className="rounded-xl border border-border bg-secondary/40 px-4 py-2.5 text-xs text-muted-foreground">
-                    Note: The backend report summary endpoints currently return
-                    unresolved reports only. Add a `resolved` filter param there
-                    to populate resolved reports.
-                </p>
-            )}
-
             {(error || actionError) && (
                 <p
                     role="alert"
@@ -158,7 +151,8 @@ export default function AdminReportsPage() {
                 <Spinner label="Loading reports..." className="py-8" />
             ) : sortedSummaries.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                    No unresolved {activeTab} reports.
+                    No {statusFilter === "all" ? "" : `${statusFilter} `}
+                    {activeTab} reports.
                 </div>
             ) : (
                 <div className="flex flex-col gap-3">

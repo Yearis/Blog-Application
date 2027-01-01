@@ -17,4 +17,6 @@ public interface NotificationService {
 
     // no param except the current user id/ recipient id required
     void markAllAsRead();
+
+    long getUnreadCount();
 }

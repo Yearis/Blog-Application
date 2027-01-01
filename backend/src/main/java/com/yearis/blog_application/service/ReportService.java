@@ -17,11 +17,11 @@ public interface ReportService {
     // Admin dashboard APIs
     List<ReportResponse> getAllUnresolvedReports();
 
-    List<ReportSummaryResponse> getUnresolvedUserReportSummaries();
+    List<ReportSummaryResponse> getUserReportSummaries(Boolean resolved);
 
-    List<ReportSummaryResponse> getUnresolvedPostReportSummaries();
+    List<ReportSummaryResponse> getPostReportSummaries(Boolean resolved);
 
-    List<ReportSummaryResponse> getUnresolvedCommentReportSummaries();
+    List<ReportSummaryResponse> getCommentReportSummaries(Boolean resolved);
 
     List<ReportResponse> getReportsForUser(Long userId);
 

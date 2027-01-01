@@ -169,22 +169,25 @@ public class AdminController {
         return ResponseEntity.ok(reportService.getAllUnresolvedReports());
     }
 
-    @Operation(summary = "Get reported users summary", description = "Get each user with unresolved reports, report count, and latest report timestamp")
+    @Operation(summary = "Get reported users summary", description = "Get each reported user with count and latest report timestamp. Filter with resolved=true/false, or omit for all.")
     @GetMapping("/reports/users")
-    public ResponseEntity<List<ReportSummaryResponse>> getUnresolvedUserReportSummaries() {
-        return ResponseEntity.ok(reportService.getUnresolvedUserReportSummaries());
+    public ResponseEntity<List<ReportSummaryResponse>> getUserReportSummaries(
+            @RequestParam(value = "resolved", required = false) Boolean resolved) {
+        return ResponseEntity.ok(reportService.getUserReportSummaries(resolved));
     }
 
-    @Operation(summary = "Get reported posts summary", description = "Get each post with unresolved reports, report count, and latest report timestamp")
+    @Operation(summary = "Get reported posts summary", description = "Get each reported post with count and latest report timestamp. Filter with resolved=true/false, or omit for all.")
     @GetMapping("/reports/posts")
-    public ResponseEntity<List<ReportSummaryResponse>> getUnresolvedPostReportSummaries() {
-        return ResponseEntity.ok(reportService.getUnresolvedPostReportSummaries());
+    public ResponseEntity<List<ReportSummaryResponse>> getPostReportSummaries(
+            @RequestParam(value = "resolved", required = false) Boolean resolved) {
+        return ResponseEntity.ok(reportService.getPostReportSummaries(resolved));
     }
 
-    @Operation(summary = "Get reported comments summary", description = "Get each comment with unresolved reports, report count, and latest report timestamp")
+    @Operation(summary = "Get reported comments summary", description = "Get each reported comment with count and latest report timestamp. Filter with resolved=true/false, or omit for all.")
     @GetMapping("/reports/comments")
-    public ResponseEntity<List<ReportSummaryResponse>> getUnresolvedCommentReportSummaries() {
-        return ResponseEntity.ok(reportService.getUnresolvedCommentReportSummaries());
+    public ResponseEntity<List<ReportSummaryResponse>> getCommentReportSummaries(
+            @RequestParam(value = "resolved", required = false) Boolean resolved) {
+        return ResponseEntity.ok(reportService.getCommentReportSummaries(resolved));
     }
 
     @Operation(summary = "Get reports for a user", description = "Get all unresolved reports filed against a specific user")
